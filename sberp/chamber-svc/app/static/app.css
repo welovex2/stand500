@@ -64,7 +64,7 @@ nav a.on { background: var(--soft); color: var(--text); }
 .acct .rb { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-top: 2px; }
 .rb.user { background: var(--soft); color: var(--muted); }
 .rb.rev { background: var(--onBg2); color: var(--onTxt); }
-.rb.mon { background: var(--tagBg); color: var(--tagTxt); }
+.rb.mon, .rb.view { background: var(--tagBg); color: var(--tagTxt); }
 .acct .caret { color: var(--dim); font-size: 10px; margin-left: 2px; }
 .menu { position: absolute; top: calc(100% + 10px); right: 0; min-width: 170px; background: var(--panel); border: 1px solid var(--line2);
   border-radius: 10px; box-shadow: 0 12px 30px var(--shadow); padding: 6px; display: none; z-index: 40; }

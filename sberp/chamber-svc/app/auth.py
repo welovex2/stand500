@@ -24,7 +24,7 @@ from typing import Optional
 from fastapi import HTTPException, Request, Response
 
 from . import db
-from .config import ADMIN_AUTH_CODES, REV_AUTH_CODE, settings
+from .config import ADMIN_AUTH_CODES, REV_AUTH_CODE, VIEW_AUTH_CODE, settings
 
 COOKIE = "chamber_session"
 KIOSK_COOKIE = "chamber_kiosk"
@@ -112,8 +112,8 @@ def _session_of(member: dict) -> Optional[dict]:
         "role": role,
         # 기술책임자·관리자: 다른 사람의 사용 종료·삭제, 시험원 선택
         "rev": role in ("rev", "admin"),
-        # 관리자(AUTH_CODE P01·P02): 관리 탭(챔버 관리) · 사용 이력 기록 수정. 키 이름은 예전 세션과 맞추려고 p01 그대로
-        "p01": (member.get("AUTH_CODE") or "").strip().upper() in ADMIN_AUTH_CODES,
+        # 관리자(AUTH_CODE P01): 관리 탭(챔버 관리) · 사용 이력 기록 수정
+        "p01": role == "admin",
         "mon": is_monitor,
         "exp": int(time.time()) + _max_age(is_monitor),
     }
@@ -127,11 +127,13 @@ def _set_cookie(response: Response, session: dict) -> None:
 
 
 def role_of(member: dict) -> Optional[str]:
-    """admin(관리자: AUTH_CODE P01·P02, 부서 상관없음) / rev(기술책임자: EMC 부서 + P04) / user(EMC 부서).
-    그 밖의 부서는 None (로그인 거부)"""
+    """admin(관리자: AUTH_CODE P01, 부서 상관없음) / view(조회 전용: AUTH_CODE P02, 부서 상관없음)
+    / rev(기술책임자: EMC 부서 + P04) / user(EMC 부서). 그 밖의 부서는 None (로그인 거부)"""
     auth_code = (member.get("AUTH_CODE") or "").strip().upper()
     if auth_code in ADMIN_AUTH_CODES:
         return "admin"
+    if auth_code == VIEW_AUTH_CODE:
+        return "view"
     if member.get("DEPT_SEQ") != settings.emc_dept_seq:
         return None
     return "rev" if auth_code == REV_AUTH_CODE else "user"
@@ -207,19 +209,24 @@ def _renew(request: Request, response: Response, session: dict) -> dict:
     return fresh
 
 
+def read_only(session: dict) -> bool:
+    """조회만 할 수 있는 세션: 모니터(계정·전용 주소) · 조회 전용(AUTH_CODE P02)"""
+    return bool(session.get("mon")) or session.get("role") == "view"
+
+
 def require_writer(request: Request, response: Response) -> dict:
-    """모니터 전용 계정은 조회만 할 수 있다."""
+    """모니터 · 조회 전용(P02)은 조회만 할 수 있다."""
     session = require_login(request, response)
-    if session.get("mon"):
+    if read_only(session):
         raise HTTPException(403, "조회 전용 계정입니다.")
     return session
 
 
 def require_p01(request: Request, response: Response) -> dict:
-    """관리 탭(챔버 관리) · 기록 수정은 관리자(AUTH_CODE P01·P02) 만"""
+    """관리 탭(챔버 관리) · 기록 수정은 관리자(AUTH_CODE P01) 만"""
     session = require_writer(request, response)
     if not session.get("p01"):
-        raise HTTPException(403, "관리자(P01·P02)만 사용할 수 있습니다.")
+        raise HTTPException(403, "관리자(P01)만 사용할 수 있습니다.")
     return session
 
 

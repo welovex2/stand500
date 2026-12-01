@@ -90,14 +90,14 @@ async function initPage() {
   document.getElementById('who').textContent = me.memName;
   document.getElementById('accAv').textContent = (me.memName || '?')[0];
   const rb = document.getElementById('accRb');
-  // 권한: 일반 사용자(EMC 부서) / 기술책임자(EMC + P04) / 관리자(P01·P02) / 조회 전용(모니터 계정)
-  const ROLE = { user: '일반 사용자', rev: '기술책임자', admin: '관리자', mon: '조회 전용' };
+  // 권한: 일반 사용자(EMC 부서) / 기술책임자(EMC + P04) / 관리자(P01) / 조회 전용(P02 · 모니터 계정)
+  const ROLE = { user: '일반 사용자', rev: '기술책임자', admin: '관리자', view: '조회 전용', mon: '조회 전용' };
   rb.textContent = ROLE[me.role] || ROLE.user;
   rb.className = 'rb ' + (me.role || 'user');
   const admin = document.getElementById('navAdmin');
   if (admin && me.adminMenu) admin.hidden = false;
   const tl = document.getElementById('navTimeline');
-  if (tl && me.timelineMenu) tl.hidden = false;   // 시험원 현황은 기술책임자·관리자   // 관리 탭(챔버 관리)은 관리자(P01·P02)
+  if (tl && me.timelineMenu) tl.hidden = false;   // 시험원 현황은 기술책임자·관리자   // 관리 탭(챔버 관리)은 관리자(P01)
   const menu = document.getElementById('menu');
   document.getElementById('acct').addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('show'); });
   document.addEventListener('click', () => menu.classList.remove('show'));

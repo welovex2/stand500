@@ -32,7 +32,7 @@ GRANT SELECT, INSERT, UPDATE ON erp.CHAMBER_ZONE_TB     TO 'chamber_svc'@'%';
 GRANT SELECT, INSERT, DELETE ON erp.CHAMBER_ZONE_MET_TB TO 'chamber_svc'@'%';
 
 -- 로그인: 확인에 쓰는 컬럼만 읽고, 실패 횟수·잠금 컬럼만 고친다 (ERP 와 같은 컬럼을 함께 쓴다)
--- DEPT_SEQ·AUTH_CODE: 권한 판단 (EMC 부서 = 일반 사용자, + P04 = 기술책임자, P01·P02 = 관리자)
+-- DEPT_SEQ·AUTH_CODE: 권한 판단 (EMC 부서 = 일반 사용자, + P04 = 기술책임자, P01 = 관리자, P02 = 조회 전용)
 GRANT SELECT (ID, PASSWORD, MEM_NAME, LOCK_YN, REV_YN, QUIT_DT, FAIL_PASS_CNT, DEPT_SEQ, AUTH_CODE) ON erp.MEMBER_TB TO 'chamber_svc'@'%';
 GRANT UPDATE (FAIL_PASS_CNT, LOCK_YN) ON erp.MEMBER_TB TO 'chamber_svc'@'%';
 

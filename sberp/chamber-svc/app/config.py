@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     history_limit: int = 500
 
     # 로그인할 수 있는 부서 (MEMBER_TB.DEPT_SEQ). EMC 부서 = 5.
-    # 이 부서 + AUTH_CODE P04 → 기술책임자, 이 부서 → 일반 사용자, AUTH_CODE P01·P02 → 관리자 (부서 상관없음)
+    # 이 부서 + AUTH_CODE P04 → 기술책임자, 이 부서 → 일반 사용자, AUTH_CODE P01 → 관리자 (부서 상관없음),
+    # AUTH_CODE P02 → 조회 전용 (부서 상관없음)
     emc_dept_seq: int = 5
     # 시험번호 목록에서 뺄 시험규격 (TEST_ITEM_TB.TEST_STNDR_SEQ). ERP 로데이터 화면이 있는(자동화된) 규격이라
     # 측정 기록을 ERP 로데이터에서 남긴다. 프론트 test.js 의 로데이터 화면 분기와 같은 목록. 쉼표로 구분
@@ -62,7 +63,8 @@ TEST_STATES = sorted({int(x) for x in settings.test_states.split(",") if x.strip
 TEST_STATE_NAMES = {1: "접수", 2: "시험중", 3: "디버깅", 4: "홀딩", 5: "RD지연"}
 
 # 권한 (MEMBER_TB.AUTH_CODE)
-ADMIN_AUTH_CODES = ("P01", "P02")   # 관리자 — 부서 상관없이 들어오고, 기술책임자와 같은 일 + 관리 탭 · 기록 수정
+ADMIN_AUTH_CODES = ("P01",)        # 관리자 — 부서 상관없이 들어오고, 기술책임자와 같은 일 + 관리 탭 · 기록 수정
+VIEW_AUTH_CODE = "P02"              # 조회 전용 — 부서 상관없이 들어오지만 현황·이력을 보기만 한다 (2026-11-30)
 REV_AUTH_CODE = "P04"               # EMC 부서 + P04 = 기술책임자
 
 # 현황판 사용 용도 (ERP 가 읽는 CHAMBER_ETC_USE_TB.PURPOSE 값. 바꿀 때는 ERP 쪽 라벨도 같이)

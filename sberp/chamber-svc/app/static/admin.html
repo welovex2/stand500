@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>챔버 관리</title>
 <script>try { if (localStorage.getItem('chamberTheme') === 'dark') document.documentElement.classList.remove('light'); } catch (e) {}</script>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=20261130">
 </head>
 <body>
 <header>
@@ -64,7 +64,7 @@
   </form>
 </dialog>
 
-<script src="app.js"></script>
+<script src="app.js?v=20261130"></script>
 <script>
 let data = { chambers: [], metKeys: [] };
 let MODE = 'chamber';                      // chamber: 챔버별 / met: 시험방법별
@@ -282,7 +282,7 @@ $('zoneForm').addEventListener('submit', (e) => {
     if (!me.adminMenu) {
       $('list').innerHTML = '';
       $('addChamber').disabled = true;
-      notice('관리 메뉴는 관리자(P01·P02)만 사용할 수 있습니다.');
+      notice('관리 메뉴는 관리자(P01)만 사용할 수 있습니다.');
       return;
     }
   } catch (e) {

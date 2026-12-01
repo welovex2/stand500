@@ -295,7 +295,7 @@ SELECT h.HIS_SEQ, h.BEFORE_TXT, h.AFTER_TXT, h.REASON, h.INS_DT, COALESCE(m.MEM_
 def edit_etc_use(use_seq: int, test_seq: Optional[int], mem_id: Optional[str], mem_name: Optional[str],
                  witness_name: Optional[str], start_dt: datetime, end_dt: Optional[datetime],
                  reason: str, by: str, before_txt: str, after_txt: str) -> None:
-    """기록 수정 (P01·P02). 시험번호 · 시험원(입회면 입회자) · 시작 · 종료.
+    """기록 수정 (P01). 시험번호 · 시험원(입회면 입회자) · 시작 · 종료.
     시간을 옮겨 같은 시험장(점유 구역)의 다른 기록과 겹치면 저장하지 않는다 (입회 시험 포함).
     시험원을 바꾸거나 시간을 옮겨 같은 시험원의 다른 기록과 시간이 겹치면 저장하지 않는다.
     무엇을 바꿨는지는 CHAMBER_ETC_USE_HIS_TB 에 남긴다."""

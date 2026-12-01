@@ -84,7 +84,7 @@ def _use(r: dict, session: Optional[dict] = None) -> dict:
         out["elapsedMin"] = int(elapsed)
         out["stale"] = int(elapsed) >= settings.stale_hours * 60
     if session is not None:
-        out["canEnd"] = is_etc and not session.get("mon") and (
+        out["canEnd"] = is_etc and not auth.read_only(session) and (
             session.get("rev") or r.get("MEM_ID") == session["id"]
             or (not r.get("MEM_ID") and r.get("REG_MEM_ID") == session["id"]))   # 입회 시험은 등록자
     return out
@@ -141,11 +141,13 @@ def _me(session: dict) -> dict:
         "memId": session["id"],
         "memName": session["name"],
         "revYn": bool(session.get("rev")),
-        # user 일반 사용자 / rev 기술책임자 / admin 관리자 / mon 조회 전용 (예전 세션은 role 이 없다)
+        # user 일반 사용자 / rev 기술책임자 / admin 관리자 / view 조회 전용(P02) / mon 모니터 (예전 세션은 role 이 없다)
         "role": session.get("role") or ("mon" if session.get("mon") else "rev" if session.get("rev") else "user"),
         "monitorYn": bool(session.get("mon")),
+        # 사용 시작·종료 같은 쓰기 기능. 모니터 · 조회 전용(P02)은 false
+        "writerYn": not auth.read_only(session),
         "timelineMenu": bool(session.get("rev")) and not session.get("mon"),   # 시험원 현황 (기술책임자·관리자)
-        "adminMenu": bool(session.get("p01")) and not session.get("mon"),   # 관리 탭 · 기록 수정 (P01·P02, 모니터 화면 제외)
+        "adminMenu": bool(session.get("p01")) and not session.get("mon"),   # 관리 탭 · 기록 수정 (P01, 모니터 화면 제외)
         "staleHours": settings.stale_hours,
         # "시험번호 없이 사용" 사유 (TEST 제외)
         "purposes": [{"value": k, "label": v} for k, v in PURPOSES.items()
@@ -296,7 +298,7 @@ def history_xlsx(body: XlsxIn, _: dict = Depends(auth.require_login)) -> Respons
                              "Cache-Control": "no-store"})
 
 
-# ---------------------------------------------------------------- 기록 수정 (P01·P02)
+# ---------------------------------------------------------------- 기록 수정 (P01)
 
 class EtcEditIn(BaseModel):
     testSeq: Optional[int] = None      # 없으면 시험번호 없음
@@ -499,7 +501,7 @@ def etc_end(use_seq: int, session: dict = Depends(auth.require_writer)) -> dict:
 
 @app.post("/api/etc-use/{use_seq}/delete")
 def etc_delete(use_seq: int, body: EtcDeleteIn, session: dict = Depends(auth.require_p01)) -> dict:
-    """기록 삭제: 일단 관리자(P01·P02)만 (2026-11-25. 기록한 사람 · 기술책임자는 못 한다)"""
+    """기록 삭제: 일단 관리자(P01)만 (2026-11-25. 기록한 사람 · 기술책임자는 못 한다)"""
     reason = body.reason.strip()
     if not reason:
         raise HTTPException(400, "삭제 사유를 입력하세요.")
@@ -510,7 +512,7 @@ def etc_delete(use_seq: int, body: EtcDeleteIn, session: dict = Depends(auth.req
     return {"ok": True}
 
 
-# ---------------------------------------------------------------- 챔버 관리 (AUTH_CODE P01·P02)
+# ---------------------------------------------------------------- 챔버 관리 (AUTH_CODE P01)
 
 class ChamberIn(BaseModel):
     name: str = Field(max_length=50)
