@@ -157,7 +157,7 @@ public class RawEnvServiceImpl implements RawEnvService {
   @Override
   @Transactional
   public void applyFromMethod(int rawSeq, int testSeq, String loginId, String action,
-      String metKey, List<RawEnvDTO.RowReq> rows, String... allowedKeys) {
+      String metKey, List<RawEnvDTO.RowReq> rows, boolean isNew, String... allowedKeys) {
     String act = StringUtils.hasText(action) ? action.trim().toUpperCase() : null;
     if (act != null && !RawEnvDTO.ACTION_START.equals(act) && !RawEnvDTO.ACTION_END.equals(act)) {
       throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_ACTION);
@@ -199,7 +199,7 @@ public class RawEnvServiceImpl implements RawEnvService {
             newRowValues = r;
           } else if (act == null && StringUtils.hasText(r.getMsrmnDt())) {
             // 기존 화면(시작·종료 없음) [저장] : 측정일이 있으면 기존 방식 행을 새로 만든다
-            createLegacy(rawSeq, testSeq, r, allowed, allowedKeys, loginId);
+            createLegacy(rawSeq, testSeq, r, allowed, allowedKeys, loginId, isNew);
           }
           continue;
         }
@@ -209,7 +209,7 @@ public class RawEnvServiceImpl implements RawEnvService {
         }
         // 이관 행(기존 로데이터)은 [수정] 없이 방법 저장으로 값·측정일을 고친다
         if (env.getDelYn() == 0 && env.getMigYn() != 0) {
-          saveMigrated(env, r, testSeq, loginId);
+          saveMigrated(env, r, testSeq, loginId, isNew);
           continue;
         }
         if (env.getDelYn() != 0 || !env.isInProgress()) {
@@ -325,7 +325,7 @@ public class RawEnvServiceImpl implements RawEnvService {
           throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_STATE);
         }
         RawEnv saved = rawEnvMapper.selectOne(envSeq);
-        afterDateChange(saved, rawSupport.resolveTestSeq(req.getTestSeq(), saved.getRawSeq()));
+        afterDateChange(saved, rawSupport.resolveTestSeq(req.getTestSeq(), saved.getRawSeq()), true);
       }
     }
 
@@ -462,7 +462,7 @@ public class RawEnvServiceImpl implements RawEnvService {
 
     RawEnv saved = rawEnvMapper.selectOne(open.getEnvSeq());
     checkOverlap(saved);
-    afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq));
+    afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq), true);
   }
 
   /**
@@ -492,9 +492,10 @@ public class RawEnvServiceImpl implements RawEnvService {
    * 기존 화면(시작·종료 없음) 새 행. 측정일이 비어 이관되지 않은 기존 로데이터에 측정일을 처음 넣을 때.
    * 그 표에 살아있는 행이 없을 때만 만든다 (이미 있으면 envSeq 로 보내야 함). 시작=종료=측정일, MIG_YN=2.
    * 검증은 이관 행 저장과 같다: 미래 불가, 성적서 발급일·측정설비 교정일, 시험기간 재계산. 시간 겹침·챔버 없음.
+   * 시험방법 수정(!isNew)이면 측정설비 교정일은 보지 않는다.
    */
   private void createLegacy(int rawSeq, int testSeq, RawEnvDTO.RowReq r, List<String> allowed,
-      String[] allowedKeys, String loginId) {
+      String[] allowedKeys, String loginId, boolean isNew) {
     EnvMetKey key = !StringUtils.hasText(r.getMetKey()) && allowedKeys.length == 1
         ? requireKey(allowedKeys[0]) : requireKey(r.getMetKey());
     if (!allowed.contains(key.name())) {
@@ -523,15 +524,17 @@ public class RawEnvServiceImpl implements RawEnvService {
     RawEnv saved = rawEnvMapper.selectOne(env.getEnvSeq());
     saveValues(saved, r.getTemp(), r.getTempPlus(), r.getHmdt(), r.getHmdtPlus(), r.getBrmt(),
         r.getBrmtPlus(), r.getMemName(), r.getAtchFileId(), loginId);
-    afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq));
+    afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq), isNew);
   }
 
   /**
    * 기존 방식 행(MIG_YN 1 = 이관, 2 = 기존 화면 입력) 저장. 방법별 insert.do 의 envRows 로 들어온다.
    * 온습도·기압·이름·서명은 덮어쓰고, msrmnDt 가 있으면 시작=종료=측정일로 바꾼다 (같은 분이면 그대로).
    * 측정일은 미래 불가 + 성적서 발급일·측정설비 교정일 검증 + 시험기간 재계산. 시간 겹침·챔버는 보지 않는다.
+   * 시험방법 수정(!isNew)이면 측정설비 교정일은 보지 않는다.
    */
-  private void saveMigrated(RawEnv env, RawEnvDTO.RowReq r, int testSeq, String loginId) {
+  private void saveMigrated(RawEnv env, RawEnvDTO.RowReq r, int testSeq, String loginId,
+      boolean isNew) {
     saveValues(env, r.getTemp(), r.getTempPlus(), r.getHmdt(), r.getHmdtPlus(), r.getBrmt(),
         r.getBrmtPlus(), r.getMemName(), r.getAtchFileId(), loginId);
 
@@ -553,13 +556,14 @@ public class RawEnvServiceImpl implements RawEnvService {
       throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_STATE);
     }
     afterDateChange(rawEnvMapper.selectOne(env.getEnvSeq()),
-        rawSupport.resolveTestSeq(testSeq, env.getRawSeq()));
+        rawSupport.resolveTestSeq(testSeq, env.getRawSeq()), isNew);
   }
 
   /**
    * 종료일시가 정해지거나 바뀐 뒤: 측정일(종료일 기준) ≤ 성적서 발급일, 측정설비 교정일, 시험기간 재계산.
+   * checkMacDate false(시험방법 수정 저장)면 교정일은 건너뛴다.
    */
-  private void afterDateChange(RawEnv env, int testSeq) {
+  private void afterDateChange(RawEnv env, int testSeq, boolean checkMacDate) {
     if (env.getTestEDt() == null) {
       return;
     }
@@ -569,7 +573,7 @@ public class RawEnvServiceImpl implements RawEnvService {
     rawSupport.validateMsrmnDt(testSeq, msrmnDt);
 
     EnvMetKey key = EnvMetKey.of(env.getMetKey());
-    if (key != null) {
+    if (checkMacDate && key != null) {
       for (String macType : key.getMacTypes()) {
         rawSupport.checkMacReformDate(env.getRawSeq(), macType, msrmnDt);
       }

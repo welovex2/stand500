@@ -31,6 +31,7 @@ import egovframework.raw.dto.ReDTO;
 import egovframework.raw.dto.ReportDTO;
 import egovframework.raw.dto.RsDTO;
 import egovframework.raw.dto.SurgeDTO;
+import egovframework.raw.dto.TableType;
 import egovframework.raw.dto.TelDTO;
 import egovframework.raw.dto.VdipDTO;
 import egovframework.raw.util.TelResultCodeUtil;
@@ -234,6 +235,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.CE, req.getRawSeq());
     methodMapper.insertCe(req);
 
     // 측정설비
@@ -257,7 +259,7 @@ public class RawServiceImpl implements RawService {
     // 날짜 범위 업데이트
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "CE");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CE");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -288,6 +290,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.RE, req.getRawSeq());
     methodMapper.insertRe(req);
 
     // 측정설비
@@ -321,7 +324,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "RE1", "RE2", "RE3");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "RE1", "RE2", "RE3");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -364,6 +367,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.ESD, req.getRawSeq());
     methodMapper.insertEsd(req);
 
     // 측정설비
@@ -391,7 +395,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "ESD");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "ESD");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -555,6 +559,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.RS, req.getRawSeq());
     methodMapper.insertRs(req);
 
     // 측정설비
@@ -594,7 +599,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "RS");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "RS");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -626,6 +631,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.EFT, req.getRawSeq());
     methodMapper.insertEft(req);
 
     // 측정설비
@@ -662,7 +668,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "EFT");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "EFT");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -698,6 +704,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.SURGE, req.getRawSeq());
     methodMapper.insertSurge(req);
 
     // 측정설비
@@ -734,7 +741,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "SURGE");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "SURGE");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -767,6 +774,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.CS, req.getRawSeq());
     methodMapper.insertCs(req);
 
     // 측정설비
@@ -806,7 +814,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "CS");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CS");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -839,6 +847,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.MF, req.getRawSeq());
     methodMapper.insertMf(req);
 
     // 측정설비
@@ -849,7 +858,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "MF");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "MF");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -886,6 +895,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.VDIP, req.getRawSeq());
     methodMapper.insertVdip(req);
 
     // 측정설비
@@ -896,7 +906,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "VDIP");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "VDIP");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -966,6 +976,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.CK, req.getRawSeq());
     methodMapper.insertClk(req);
 
     // 측정설비
@@ -976,7 +987,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "CLK");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CLK");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -1007,6 +1018,7 @@ public class RawServiceImpl implements RawService {
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
+    boolean isNew = isNew(TableType.DP, req.getRawSeq());
     methodMapper.insertDp(req);
 
     // 측정설비
@@ -1017,7 +1029,7 @@ public class RawServiceImpl implements RawService {
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "DP");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "DP");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -1061,11 +1073,12 @@ public class RawServiceImpl implements RawService {
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
     TelResultCodeUtil.normalizeBlankResults(req);
+    boolean isNew = isNew(TableType.TEL, req.getRawSeq());
     methodMapper.insertTel(req);
 
     // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
     rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), "TEL");
+        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "TEL");
 
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
@@ -1201,6 +1214,11 @@ public class RawServiceImpl implements RawService {
   @Override
   public List<Test> reportDetail(int testSeq) {
     return rawMapper.reportDetail(testSeq);
+  }
+
+  /** 방법 insert 전에 호출. 그 로데이터에 방법 데이터가 없으면 신규 (있으면 수정 → 교정일 검사 생략) */
+  private boolean isNew(TableType type, int rawSeq) {
+    return !methodMapper.existsByRawSeq(type.getTableName(), rawSeq);
   }
 
   private void insertMac(List<RawMac> macList, int rawSeq, String macType, int resetYn) {

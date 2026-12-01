@@ -26,10 +26,11 @@ public interface RawEnvService {
    * <li>action=END : envMetKey 표의 진행 중 행에 종료일시. 온도·습도(·기압)·시험자명 필수</li>
    * </ol>
    *
+   * @param isNew 그 시험방법 신규 저장인지. 수정이면 기존 방식 행 측정일 저장 때 교정일을 보지 않는다
    * @param allowedKeys 그 시험방법 화면이 다루는 표 (CE → CE, RE → RE1·RE2·RE3)
    */
   void applyFromMethod(int rawSeq, int testSeq, String loginId, String action, String metKey,
-      List<RawEnvDTO.RowReq> rows, String... allowedKeys);
+      List<RawEnvDTO.RowReq> rows, boolean isNew, String... allowedKeys);
 
   /** [중단] 진행 중 행 삭제 + 작성내역 기록 */
   boolean stop(int envSeq, RawEnvDTO.ReasonReq req, String loginId);
