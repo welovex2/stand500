@@ -198,7 +198,8 @@ public class RawSupport {
 
   /**
    * 측정 기간으로 시험시작일(가장 이른 시작일)·종료일(가장 늦은 종료일)을 갱신한다. 종료된 측정 행이 없으면 둘 다 NULL.
-   * testSeq(본시험·재발행 공통)의 성적서발급일이 있으면, 그 이후 측정일이 없는지 검증한다.
+   * 성적서 발급일 검사는 날짜가 바뀐 행에서만 한다 (validateMsrmnDt). 여기서 로데이터 전체를 검사하면
+   * 이미 저장된 다른 행(재발행으로 넣은 행 등) 때문에 상관없는 저장까지 막힌다. (2026-12-01)
    */
   public void recalcAndUpdateTestDtRange(int rawSeq, int testSeq) {
     if (rawSeq == 0)
@@ -210,17 +211,6 @@ public class RawSupport {
       return;
     }
 
-    LocalDate startDt = range.getStartDt();
-    LocalDate endDt = range.getEndDt();
-
-    // 시험별(testSeq) 성적서발급일 — 본시험·재발행 모두 동일 로직
-    if (testSeq > 0) {
-      LocalDate reportDt = rawMapper.selectReportDt(testSeq);
-      if (reportDt != null && (startDt.isAfter(reportDt) || endDt.isAfter(reportDt))) {
-        throw new IllegalArgumentException(ResponseMessage.CHECK_MSRMN_DT);
-      }
-    }
-
-    rawMapper.updateTestDtRange(rawSeq, startDt, endDt);
+    rawMapper.updateTestDtRange(rawSeq, range.getStartDt(), range.getEndDt());
   }
 }

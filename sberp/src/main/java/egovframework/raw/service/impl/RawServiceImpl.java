@@ -219,7 +219,7 @@ public class RawServiceImpl implements RawService {
         rawMapper.deleteCable(req.getRawSeq(), cDItems);
     }
 
-    // 체크된 시험방법 측정일 min/max → 시험시작·종료일 갱신, 해당 시험(testSeq) 성적서발급일 검증
+    // 체크된 시험방법 측정일 min/max → 시험시작·종료일 갱신
     recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
 
     return result;
@@ -1263,7 +1263,6 @@ public class RawServiceImpl implements RawService {
 
   /**
    * 체크된 시험방법의 측정일 중 최초·최종일로 시험시작일·종료일을 갱신한다.
-   * testSeq(본시험·재발행 공통)의 성적서발급일이 있으면, 그 이후 측정일이 없는지 검증한다.
    */
   private void recalcAndUpdateTestDtRange(int rawSeq, int testSeq) {
     rawSupport.recalcAndUpdateTestDtRange(rawSeq, testSeq);

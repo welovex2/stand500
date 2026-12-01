@@ -208,6 +208,8 @@ CREATE TABLE RAW_ENV_TB (
 | 일시: 둘 다 입력, 시작 ≤ 종료 | update | `CHECK_ENV_DATE` |
 | 일시·측정일 미래 불가 | update, 기존 화면 저장 | `CHECK_ENV_FUTURE` (2026-11-26 분리) |
 | 시작일·종료일 ≤ 성적서 발급일 | START, END, update | 기존 `CHECK_MSRMN_DT` |
+
+> 2026-12-01: 발급일 검사는 날짜가 바뀐 행만 본다. 시험기간 재계산(`recalcAndUpdateTestDtRange`)에서는 로데이터 전체 기간을 발급일과 비교하지 않는다 — 재발행(발급일 없음)으로 넣은 다른 행 때문에 본시험 쪽 저장이 전부 막히던 문제.
 | 측정설비 교정일 (그 표의 측정설비, 시작일 기준) | START | 기존 `CHECK_MAC_DATE` |
 | 측정설비 교정일 (그 표의 측정설비, 종료일 기준) | END, update | 기존 `CHECK_MAC_DATE` |
 | 기술책임자 권한 | update, delete | `CHECK_ENV_AUTH` |
