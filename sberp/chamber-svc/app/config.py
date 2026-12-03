@@ -30,6 +30,9 @@ class Settings(BaseSettings):
 
     stale_hours: int = 10           # 이 시간을 넘긴 사용 건은 현황판에서 강조 (10시간)
     history_limit: int = 500
+    # 시험원 현황의 예전 측정일에 시험방법 테이블(METHOD_*_TB)의 측정일도 넣는다 (ERP 배포 전 기존 화면 입력분).
+    # 이미 RAW_ENV_TB 로 옮겨진 건은 빼므로 이관 뒤에 켜 두어도 두 번 나오지 않는다. 끄려면 false
+    legacy_method: bool = True
 
     # 로그인할 수 있는 부서 (MEMBER_TB.DEPT_SEQ). EMC 부서 = 5.
     # 이 부서 + AUTH_CODE P04 → 기술책임자, 이 부서 → 일반 사용자, AUTH_CODE P01 → 관리자 (부서 상관없음),

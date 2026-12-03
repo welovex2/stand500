@@ -6,6 +6,7 @@ erp 스키마를 읽고, CHAMBER_ETC_USE_TB(현황판 사용)·챔버 관리 테
   측정 행          : RAW_ENV_TB          DEL_YN=0 AND MIG_YN=0 AND TEST_S_DT IS NOT NULL AND TEST_E_DT IS NULL
   로데이터 외 사용 : CHAMBER_ETC_USE_TB  DEL_YN=0 AND END_DT IS NULL
 """
+import logging
 import threading
 from contextlib import contextmanager
 from datetime import date, timedelta, datetime
@@ -14,6 +15,8 @@ from typing import List, Optional
 import pymysql
 
 from .config import MET_KEYS, settings
+
+log = logging.getLogger("chamber-svc")
 
 # 동시 접속 수 제한 — ERP 가 쓸 DB 접속을 차지하지 않게 한다
 _slots = threading.BoundedSemaphore(settings.db_max_conn)
@@ -275,6 +278,98 @@ SELECT u.SRC, u.SEQ, u.RAW_SEQ, c.CHAMBER_SEQ, c.NAME AS CHAMBER_NAME, c.FLOOR, 
     with connect() as conn, conn.cursor() as cur:
         cur.execute(sql, params)
         return list(cur.fetchall())
+
+
+# 예전 측정일이 있는 시험방법 테이블 (ERP RAW_ENV_TB_migration.sql 의 이관 대상과 같다): (MET_KEY, 테이블, 컬럼 앞붙임)
+# CTI(METHOD_CTI_TB)는 미사용이라 이관과 같이 뺀다
+LEGACY_METHOD_TABLES = [
+    ("CE", "METHOD_CE_TB", ""), ("RE1", "METHOD_RE_TB", "HZ1_"), ("RE2", "METHOD_RE_TB", "HZ2_"),
+    ("RE3", "METHOD_RE_TB", "HZ3_"), ("ESD", "METHOD_ESD_TB", ""), ("RS", "METHOD_RS_TB", ""),
+    ("EFT", "METHOD_EFT_TB", ""), ("SURGE", "METHOD_SURGE_TB", ""), ("CS", "METHOD_CS_TB", ""),
+    ("MF", "METHOD_MF_TB", ""), ("VDIP", "METHOD_VDIP_TB", ""), ("CLK", "METHOD_CK_TB", ""),
+    ("DP", "METHOD_DP_TB", ""), ("TEL", "METHOD_TEL_TB", ""),
+]
+
+
+def _legacy_method_sql() -> str:
+    """시험방법 테이블의 측정일 (ERP 배포 전 기존 화면 입력분). 이관 SQL 과 같은 날짜 식 · 같은 거르기
+    (연도 2000~2099, 날짜로 만들 수 없는 값 제외, 시·분은 범위 안으로 자름) 이고, 이미 RAW_ENV_TB 에
+    같은 로데이터 · 같은 방법 행이 있으면(이관됨 · 새 화면 입력) 뺀다 → 이관 전후로 두 번 나오지 않는다"""
+    parts = []
+    for met, table, p in LEGACY_METHOD_TABLES:
+        parts.append(f"""
+    SELECT s.RAW_SEQ, '{met}' AS MET_KEY,
+           MAKEDATE(s.{p}MSRMN_YEAR, 1) + INTERVAL (s.{p}MSRMN_MON - 1) MONTH + INTERVAL (s.{p}MSRMN_DAY - 1) DAY
+         + INTERVAL LEAST(GREATEST(IFNULL(s.{p}MSRMN_HOUR, 0), 0), 23) HOUR
+         + INTERVAL LEAST(GREATEST(IFNULL(s.{p}MSRMN_MIN, 0), 0), 59) MINUTE AS DT,
+           s.{p}SIGN AS SIGN, s.INS_MEM_ID
+      FROM {table} s
+     WHERE s.{p}MSRMN_YEAR BETWEEN GREATEST(%s, 2000) AND LEAST(%s, 2099) AND s.{p}MSRMN_MON BETWEEN 1 AND 12
+       AND s.{p}MSRMN_DAY BETWEEN 1 AND DAY(LAST_DAY(MAKEDATE(s.{p}MSRMN_YEAR, 1) + INTERVAL (s.{p}MSRMN_MON - 1) MONTH))
+       AND NOT EXISTS (SELECT 1 FROM RAW_ENV_TB e WHERE e.RAW_SEQ = s.RAW_SEQ AND e.MET_KEY = '{met}')""")
+    return f"""
+SELECT CONCAT('M', m.MET_KEY, '-', m.RAW_SEQ) AS ENV_SEQ, m.RAW_SEQ, m.MET_KEY, m.DT AS MSRMN_DT, 0 AS MIG_YN,
+       NULL AS MEM_NAME, NULL AS MEM_ID, NULLIF(m.INS_MEM_ID, '') AS INS_MEM_ID,
+       IF(CHAR_LENGTH(TRIM(m.SIGN)) BETWEEN 1 AND 30, TRIM(m.SIGN), NULL) AS SIGN_NAME,
+       (SELECT mb.MEM_NAME FROM MEMBER_TB mb WHERE mb.ID = m.INS_MEM_ID) AS INS_MEM_NAME,
+       t.TEST_SEQ, DATE(t.INS_DT) AS TEST_INS_DT,
+       {TEST_ID_SQL} AS TEST_ID,
+       {PRDCT_SQL} AS PRDCT_NAME,
+       {CMPY_SQL} AS CMPY_NAME
+  FROM ({" UNION ALL".join(parts)}
+       ) m
+       LEFT JOIN RAW_TB r ON r.RAW_SEQ = m.RAW_SEQ
+       LEFT JOIN TEST_TB t ON t.TEST_SEQ = r.TEST_SEQ
+ WHERE m.DT >= %s AND m.DT < %s
+ ORDER BY m.DT, m.RAW_SEQ, m.MET_KEY
+ LIMIT %s"""
+
+
+def fetch_legacy(date_from: date, date_to: date) -> List[dict]:
+    """예전 측정일 (시험원 현황의 점 표시, 2026-12-01). 시작=종료=측정일이고 구역(ZONE_SEQ) · 시험원 아이디(MEM_ID)가 없다.
+    - RAW_ENV_TB 의 기존 방식 행 MIG_YN 1(이관) · 2(기존 화면 입력)
+    - 시험방법 테이블(METHOD_*_TB)의 측정일 중 아직 RAW_ENV_TB 로 옮겨지지 않은 것 (MIG_YN 0 으로 돌려준다).
+      ERP 배포 전 현황판을 먼저 열 때 기존 화면에서 입력한 측정일을 바로 보여 주려고 (2026-12-02).
+      settings.legacy_method 로 끈다. 권한(chamber_svc_user.sql)이 없으면 경고만 남기고 RAW_ENV_TB 만 쓴다
+    시험원 = 서명자 이름(SIGN). 화면 줄은 서명 → 기록 이름(MEM_NAME) → 저장한 사람(INS_MEM_ID) 순으로 찾는다 (main._legacy).
+    사용 시간 · 사용 중 집계에는 넣지 않는다. 기간은 측정일 기준. 합쳐서 history_limit 의 4배까지"""
+    limit = settings.history_limit * 4
+    dt_from = date_from.strftime("%Y-%m-%d")
+    dt_to = (date_to + timedelta(days=1)).strftime("%Y-%m-%d")
+    rows: List[dict] = []
+    if settings.legacy_method:
+        try:
+            params: list = []
+            for _ in LEGACY_METHOD_TABLES:
+                params += [date_from.year, date_to.year]
+            params += [dt_from, dt_to, limit]
+            with connect() as conn, conn.cursor() as cur:
+                cur.execute(_legacy_method_sql(), params)
+                rows = list(cur.fetchall())
+        except pymysql.MySQLError as e:
+            log.warning("시험방법 테이블 측정일을 읽지 못했습니다 (권한 확인: chamber_svc_user.sql): %s", e)
+    sql = f"""
+SELECT e.ENV_SEQ, e.RAW_SEQ, e.MET_KEY, e.TEST_S_DT AS MSRMN_DT, e.MIG_YN,
+       NULLIF(TRIM(e.MEM_NAME), '') AS MEM_NAME, e.MEM_ID, NULLIF(e.INS_MEM_ID, 'MIG') AS INS_MEM_ID,
+       -- 서명자 이름. 이름 길이를 넘는 값(예전 서명 이미지 등)은 버린다
+       IF(CHAR_LENGTH(TRIM(e.SIGN)) BETWEEN 1 AND 30, TRIM(e.SIGN), NULL) AS SIGN_NAME,
+       (SELECT mb.MEM_NAME FROM MEMBER_TB mb WHERE mb.ID = e.INS_MEM_ID) AS INS_MEM_NAME,
+       t.TEST_SEQ, DATE(t.INS_DT) AS TEST_INS_DT,
+       {TEST_ID_SQL} AS TEST_ID,
+       {PRDCT_SQL} AS PRDCT_NAME,
+       {CMPY_SQL} AS CMPY_NAME
+  FROM RAW_ENV_TB e
+       LEFT JOIN RAW_TB r ON r.RAW_SEQ = e.RAW_SEQ
+       LEFT JOIN TEST_TB t ON t.TEST_SEQ = r.TEST_SEQ
+ WHERE e.DEL_YN = 0 AND e.MIG_YN IN (1, 2)
+   AND e.TEST_S_DT >= %s AND e.TEST_S_DT < %s
+ ORDER BY e.TEST_S_DT, e.RAW_SEQ, e.MET_KEY
+ LIMIT %s"""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(sql, (dt_from, dt_to, limit))
+        rows += list(cur.fetchall())
+    rows.sort(key=lambda r: (r["MSRMN_DT"], r["RAW_SEQ"] or 0, r["MET_KEY"]))
+    return rows[:limit]
 
 
 def fetch_use_his(use_seq: int) -> List[dict]:

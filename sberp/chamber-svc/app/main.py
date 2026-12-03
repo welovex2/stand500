@@ -55,6 +55,77 @@ def _dt(v) -> str:
     return v.strftime("%Y-%m-%d %H:%M") if v else ""
 
 
+def _erp_url(r: dict) -> str:
+    """측정 행: 시험번호를 누르면 ERP 로데이터의 그 시험 항목 화면 (자동화 시험규격만 화면이 있다).
+    ERP 시험리스트의 RD 링크와 같은 형식: ?test=&&raw=&&type=RS&&rdEditYn=0&&sbkInsDt=26-10-16&dt=-
+    rdEditYn = ERP 와 같은 TEST_TB.RAW_EDIT_YN (없으면 1, 프로젝트완료면 0)"""
+    page = erp_raw_page(r.get("STNDR_SEQ"), r.get("MET_KEY")) if r.get("RAW_SEQ") else None
+    if not page or not r.get("TEST_SEQ"):
+        return ""
+    return (f"{settings.erp_web_base.rstrip('/')}/{page[0]}?test={r['TEST_SEQ']}&&raw={r['RAW_SEQ']}"
+            f"&&type={page[1]}&&rdEditYn={1 if r.get('RAW_EDIT_YN') is None else int(r['RAW_EDIT_YN'])}"
+            f"&&sbkInsDt={r.get('SBK_INS_DT') or ''}"
+            f"&dt={r.get('REPORT_DT') or '-'}")
+
+
+def _test_list_url(test_id: str, ins_dt) -> str:
+    """ERP 시험리스트(전체)를 시험번호로 조회한 화면 (2026-12-01). 예전 측정일은 ERP 프론트가 시험배정일로
+    로데이터 화면(기존/새)을 고르므로 로데이터 화면 대신 시험리스트로 보낸다.
+    ERP 다른 화면의 시험번호 링크와 같은 형식(code=50 시험번호). 기간 조건이 없으면 시험리스트가 최근 90일
+    배정분만 보여 주므로 시험배정일(date=18) ~ 오늘을 함께 넘긴다"""
+    if not test_id:
+        return ""
+    start = ins_dt.strftime("%Y-%m-%d") if ins_dt else "2000-01-01"
+    return (f"{settings.erp_web_base.rstrip('/')}/html/test_list.html?code=50&&word={quote(test_id)}"
+            f"&&date=18&&start={start}&&end={date.today().isoformat()}&&count=20")
+
+
+def _legacy(rows: List[dict], members: List[dict]) -> List[dict]:
+    """예전 측정일 → 시험원 현황의 점. 같은 로데이터 · 같은 측정 일시 · 같은 시험원이면 한 점 (RE1~RE3 등 방법을 묶는다).
+    시험원 = 서명자 이름(SIGN). 없으면 기록 이름(MEM_NAME).
+    시험원 줄 찾기 (memBy): id = 행의 MEM_ID / sign = 서명자 이름과 같은 이름의 EMC 재직자가 한 명 /
+    name = 기록 이름과 같은 이름의 EMC 재직자가 한 명 / ins = 저장한 사람(INS_MEM_ID)이 EMC 재직자 /
+    그 밖은 memId 를 비워 시험원 이름 줄(계정 미확인)로 보낸다"""
+    ids = {m["ID"] for m in members}
+    by_name: dict = {}
+    for m in members:
+        by_name.setdefault("".join((m["MEM_NAME"] or "").split()), []).append(m["ID"])
+    out: dict = {}
+    def one(name: str) -> List[str]:
+        return by_name.get("".join(name.split()), []) if name else []
+
+    for r in rows:
+        name = r.get("MEM_NAME") or ""
+        sign = r.get("SIGN_NAME") or ""
+        tester = sign or name
+        key = (r["RAW_SEQ"], r["MSRMN_DT"], tester)
+        if key in out:
+            if r["MET_KEY"] not in out[key]["metKeys"]:
+                out[key]["metKeys"].append(r["MET_KEY"])
+            continue
+        same = one(sign)
+        if r.get("MEM_ID") in ids:
+            mem_id, how = r["MEM_ID"], "id"
+        elif len(same) == 1:
+            mem_id, how = same[0], "sign"
+        elif len(one(name)) == 1:
+            mem_id, how = one(name)[0], "name"
+        elif r.get("INS_MEM_ID") in ids:
+            mem_id, how = r["INS_MEM_ID"], "ins"
+        else:
+            mem_id, how = "", "none"
+        out[key] = {
+            "seq": r["ENV_SEQ"], "msrmnDt": _dt(r["MSRMN_DT"]),
+            "migYn": int(r["MIG_YN"]), "metKeys": [r["MET_KEY"]],
+            "memId": mem_id, "memBy": how, "recName": tester, "signName": sign,
+            "insMemId": r.get("INS_MEM_ID") or "", "insMemName": r.get("INS_MEM_NAME") or "",
+            "testSeq": r.get("TEST_SEQ"), "testId": r.get("TEST_ID") or "",
+            "cmpyName": r.get("CMPY_NAME") or "", "prdctName": r.get("PRDCT_NAME") or "",
+            "erpUrl": _test_list_url(r.get("TEST_ID") or "", r.get("TEST_INS_DT")),
+        }
+    return list(out.values())
+
+
 def _use(r: dict, session: Optional[dict] = None) -> dict:
     """사용 건 한 줄 (측정 행 RAW / 로데이터 외 사용 ETC)"""
     is_etc = r["SRC"] == "ETC"
@@ -230,7 +301,6 @@ def history(
     out = []
     for r in rows[:limit]:
         row = _use(r)
-        page = erp_raw_page(r.get("STNDR_SEQ"), r.get("MET_KEY")) if r["SRC"] == "RAW" and r.get("RAW_SEQ") else None
         row.update(
             chamberSeq=r["CHAMBER_SEQ"], chamberName=r["CHAMBER_NAME"], floor=int(r["FLOOR"]),
             zoneName=r["ZONE_NAME"] or "", memId=r.get("MEM_ID") or "",
@@ -239,13 +309,7 @@ def history(
             testSeq=r.get("TEST_SEQ"),
             # 장비 이관받은 시험: "⇄ RE (Above) 장비 이관" (장비를 보낸 시험장 이름만)
             linkName=r.get("LINK_CHAMBER_NAME") or "",
-            # 측정 행: 시험번호를 누르면 ERP 로데이터의 그 시험 항목 화면 (자동화 시험규격만 화면이 있다).
-            # ERP 시험리스트의 RD 링크와 같은 형식: ?test=&&raw=&&type=RS&&rdEditYn=0&&sbkInsDt=26-10-16&dt=-
-            # rdEditYn = ERP 와 같은 TEST_TB.RAW_EDIT_YN (없으면 1, 프로젝트완료면 0)
-            erpUrl=(f"{settings.erp_web_base.rstrip('/')}/{page[0]}?test={r['TEST_SEQ']}&&raw={r['RAW_SEQ']}"
-                    f"&&type={page[1]}&&rdEditYn={1 if r.get('RAW_EDIT_YN') is None else int(r['RAW_EDIT_YN'])}"
-                    f"&&sbkInsDt={r.get('SBK_INS_DT') or ''}"
-                    f"&dt={r.get('REPORT_DT') or '-'}") if page and r.get("TEST_SEQ") else "",
+            erpUrl=_erp_url(r) if r["SRC"] == "RAW" else "",
             delYn=bool(r["DEL_YN"]),
             udtDt=_dt(r.get("UDT_DT")), udtMemName=r.get("UDT_MEM_NAME") or "",
         )
@@ -275,7 +339,12 @@ def timeline(
         raise HTTPException(400, "시험원 현황은 최대 31일까지 볼 수 있습니다.")
     out = history(date_from=date_from, date_to=date_to, chamber_seqs="", floor=None, deleted=False,
                   _=session, overlap=True)
-    out["members"] = [{"memId": m["ID"], "memName": m["MEM_NAME"] or m["ID"]} for m in db.fetch_members()]
+    members = db.fetch_members()
+    out["members"] = [{"memId": m["ID"], "memName": m["MEM_NAME"] or m["ID"]} for m in members]
+    # 예전 측정일 (MIG_YN 1·2, 시작=종료). 점으로만 그리고 사용 시간에는 넣지 않는다 (2026-12-01)
+    legacy = db.fetch_legacy(date_from, date_to)
+    out["legacy"] = _legacy(legacy, members)
+    out["legacyTruncated"] = len(legacy) >= settings.history_limit * 4
     out["now"] = _dt(datetime.now())
     return out
 
