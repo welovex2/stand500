@@ -25,14 +25,18 @@ public interface RawEnvMapper {
   /** 다음 ROW_NO (삭제 행 포함 MAX+1) */
   int selectNextRowNo(@Param("rawSeq") int rawSeq, @Param("metKey") String metKey);
 
-  /** 시작: TEST_S_DT = NOW(), MEM_ID = 로그인 사용자. envSeq 채워짐 */
+  /** 시작: TEST_S_DT = env.testSDt (null 이면 NOW()), MEM_ID = 로그인 사용자. envSeq 채워짐 */
   void insertStart(RawEnv env);
+
+  /** 시험배정일 (DATE(TEST_TB.INS_DT)). 시험이 없으면 null */
+  java.time.LocalDate selectTestInsDt(@Param("testSeq") int testSeq);
 
   /** 기존 화면 새 행: TEST_S_DT = TEST_E_DT = 측정일, MIG_YN = 2. envSeq 채워짐 */
   void insertLegacy(RawEnv env);
 
-  /** 종료: TEST_E_DT = NOW(). 진행 중 행만, 갱신 건수 반환 */
-  int updateEnd(@Param("envSeq") int envSeq, @Param("udtMemId") String udtMemId);
+  /** 종료: TEST_E_DT = testEDt (null 이면 NOW()). 진행 중 행만, 갱신 건수 반환 */
+  int updateEnd(@Param("envSeq") int envSeq, @Param("udtMemId") String udtMemId,
+      @Param("testEDt") LocalDateTime testEDt);
 
   /** 온습도·기압·이름·서명 */
   int updateValues(RawEnv env);
@@ -104,6 +108,7 @@ public interface RawEnvMapper {
   /**
    * 같은 시험원(로그인 아이디 MEM_ID)의 시간이 겹치는 측정 행 또는 현황판 사용 1건 (없으면 null).
    * 겹침 = 상대 시작 &lt; 이 행 종료 AND (상대 진행 중 OR 상대 종료 &gt; 이 행 시작). 경계 시각은 겹침 아님.
+   * testEDt 가 null 이면 이 행을 진행 중(끝 없음)으로 본다 ([시작] 때 확인).
    * 자기 자신·삭제·중단·이관 행, 챔버 없는 측정 행 제외. rs=true(이 행이 RS 측정)면 상대도 RS 인 건 제외.
    */
   RawEnvZone selectOverlap(@Param("envSeq") int envSeq, @Param("memId") String memId,

@@ -101,7 +101,10 @@
 			#{rawSeq},
 			#{metKey},
 			#{rowNo},
-			NOW(),
+			<choose>
+				<when test="testSDt != null">#{testSDt}</when>
+				<otherwise>NOW()</otherwise>
+			</choose>,
 			#{zoneSeq},
 			#{memId},
 			0,
@@ -140,9 +143,20 @@
 		)
 	</insert>
 
+	<!-- 시험배정일 : [시작] 일시 직접 입력 하한 -->
+	<select id="selectTestInsDt" resultType="java.time.LocalDate">
+		SELECT DATE(INS_DT)
+		  FROM TEST_TB
+		 WHERE TEST_SEQ = #{testSeq}
+	</select>
+
+	<!-- [종료] : testEDt 를 주면 그 일시(직접 입력), 없으면 서버 시각 -->
 	<update id="updateEnd">
 		UPDATE RAW_ENV_TB
-		   SET TEST_E_DT = NOW(),
+		   SET TEST_E_DT = <choose>
+		                     <when test="testEDt != null">#{testEDt}</when>
+		                     <otherwise>NOW()</otherwise>
+		                   </choose>,
 		       UDT_MEM_ID = #{udtMemId},
 		       UDT_DT = NOW()
 		 WHERE ENV_SEQ = #{envSeq}
@@ -293,7 +307,9 @@
 		           AND e.DEL_YN = 0
 		           AND e.MIG_YN = 0
 		           AND e.TEST_S_DT IS NOT NULL
+		           <if test="testEDt != null">
 		           AND e.TEST_S_DT &lt; #{testEDt}
+		           </if>
 		           AND (e.TEST_E_DT IS NULL OR e.TEST_E_DT &gt; #{testSDt})
 		         UNION ALL
 		        SELECT 'ETC', x.USE_SEQ, x.ZONE_SEQ,
@@ -306,7 +322,9 @@
 		          LEFT JOIN JOB_TB j ON j.QUO_YM = ti.QUO_YM AND j.QUO_SEQ = ti.QUO_SEQ
 		         WHERE x.MEM_ID = #{memId}
 		           AND x.DEL_YN = 0
+		           <if test="testEDt != null">
 		           AND x.START_DT &lt; #{testEDt}
+		           </if>
 		           AND (x.END_DT IS NULL OR x.END_DT &gt; #{testSDt})
 		       ) u
 		 INNER JOIN CHAMBER_ZONE_TB uz ON uz.ZONE_SEQ = u.ZONE_SEQ

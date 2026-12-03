@@ -37,6 +37,7 @@ import egovframework.cmm.service.SbkInfoVO;
 import egovframework.cmm.util.EgovUserDetailsHelper;
 import egovframework.cmm.util.MinIoFileMngUtil;
 import egovframework.ncc.service.NextcloudFolderService;
+import egovframework.raw.service.RawEnvNeedEndException;
 import egovframework.raw.dto.CeDTO;
 import egovframework.raw.dto.ClkDTO;
 import egovframework.raw.dto.CsDTO;
@@ -601,6 +602,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -656,6 +658,7 @@ public class RawController {
 
           result = rawService.insertCe(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -671,7 +674,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -726,6 +730,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -806,6 +811,7 @@ public class RawController {
 
           result = rawService.insertRe(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -821,7 +827,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -874,6 +881,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1005,6 +1013,7 @@ public class RawController {
           result = rawService.insertEsd(req);
 
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1020,7 +1029,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1067,6 +1077,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1120,6 +1131,7 @@ public class RawController {
 
           result = rawService.insertRs(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1134,7 +1146,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1182,6 +1195,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1237,6 +1251,7 @@ public class RawController {
           result = rawService.insertEft(req);
 
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1253,7 +1268,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1301,6 +1317,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1357,6 +1374,7 @@ public class RawController {
           result = rawService.insertSurge(req);
 
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1372,7 +1390,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1419,6 +1438,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1474,6 +1494,7 @@ public class RawController {
           result = rawService.insertCs(req);
 
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1490,7 +1511,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1537,6 +1559,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1592,6 +1615,7 @@ public class RawController {
           result = rawService.insertMf(req);
 
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1608,7 +1632,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1656,6 +1681,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1708,6 +1734,7 @@ public class RawController {
         try {
           result = rawService.insertVdip(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1723,7 +1750,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1734,6 +1762,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1785,6 +1814,7 @@ public class RawController {
         try {
           result = rawService.insertClk(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1800,7 +1830,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1847,6 +1878,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1899,6 +1931,7 @@ public class RawController {
 
           result = rawService.insertDp(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1914,7 +1947,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1962,6 +1996,7 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
+    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -2008,6 +2043,7 @@ public class RawController {
 
           result = rawService.insertTel(req);
         } catch (Exception e) {
+          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -2023,7 +2059,8 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result)
+            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
 
     return res;
   }

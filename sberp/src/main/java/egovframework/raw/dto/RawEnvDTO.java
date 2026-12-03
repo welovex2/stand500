@@ -25,6 +25,27 @@ public class RawEnvDTO {
   /** 방법별 insert.do 의 envAction 값 */
   public static final String ACTION_START = "START";
   public static final String ACTION_END = "END";
+  /** 끝난 측정 기록 : 새 행(envSeq=0)을 시작·종료 일시와 함께 종료된 상태로 만든다 */
+  public static final String ACTION_RECORD = "RECORD";
+
+  /**
+   * [시작] 거부 응답의 data. 시작 시점은 비어 있지만 그 뒤에 같은 챔버·같은 시험원의 다른 사용이 있어
+   * 끝없이 시작할 수 없을 때 : maxEndDt 이전에 끝나는 기록(envAction=RECORD)으로만 저장할 수 있다.
+   */
+  @ApiModel(value = "RawEnvNeedEnd", description = "[시작] 거부 시 종료 일시 입력 안내")
+  @Getter
+  @ToString
+  public static class NeedEnd {
+    @ApiModelProperty(value = "종료 일시를 함께 입력해야 함", example = "true")
+    private final boolean needEnd = true;
+
+    @ApiModelProperty(value = "입력할 수 있는 가장 늦은 종료 일시 yyyy-MM-dd HH:mm", example = "2026-12-03 10:30")
+    private final String maxEndDt;
+
+    public NeedEnd(String maxEndDt) {
+      this.maxEndDt = maxEndDt;
+    }
+  }
 
   @ApiModel(value = "RawEnvRowReq", description = "방법 저장 시 함께 저장할 진행 중 측정 행 값")
   @Getter
@@ -46,6 +67,17 @@ public class RawEnvDTO {
         + " 기존 화면에서 envSeq=0 으로 보내면 표에 행이 없을 때 새 행(migYn=2)을 만든다",
         example = "2026-08-20 10:30")
     private String msrmnDt;
+
+    @ApiModelProperty(value = "[시작]·[기록] 시작 일시 yyyy-MM-dd HH:mm. 새 행(envSeq=0)에만. [시작]은 빈 값이면 서버 현재 시각, [기록]은 필수."
+        + " 과거 입력 가능 : 시험배정일 이후 ~ 현재 시각까지",
+        example = "2026-12-03 09:10")
+    private String testSDt;
+
+    @ApiModelProperty(value = "[종료]·[기록] 종료 일시 yyyy-MM-dd HH:mm. [종료]는 진행 중 행(envSeq)에, 빈 값이면 서버 현재 시각."
+        + " [기록]은 새 행(envSeq=0)에 필수."
+        + " 시작 일시 ~ 현재 시각까지 (시작과 같은 분이면 시작 일시로 저장)",
+        example = "2026-12-03 11:40")
+    private String testEDt;
 
     @ApiModelProperty(value = "온도", example = "23.1")
     private String temp;

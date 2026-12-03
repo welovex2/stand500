@@ -22,6 +22,7 @@ import egovframework.raw.dto.EnvMetKey;
 import egovframework.raw.dto.RawEnvDTO;
 import egovframework.raw.service.RawEnv;
 import egovframework.raw.service.RawEnvMapper;
+import egovframework.raw.service.RawEnvNeedEndException;
 import egovframework.raw.service.RawEnvService;
 import egovframework.raw.service.RawEnvZone;
 import lombok.extern.slf4j.Slf4j;
@@ -159,7 +160,8 @@ public class RawEnvServiceImpl implements RawEnvService {
   public void applyFromMethod(int rawSeq, int testSeq, String loginId, String action,
       String metKey, List<RawEnvDTO.RowReq> rows, boolean isNew, String... allowedKeys) {
     String act = StringUtils.hasText(action) ? action.trim().toUpperCase() : null;
-    if (act != null && !RawEnvDTO.ACTION_START.equals(act) && !RawEnvDTO.ACTION_END.equals(act)) {
+    if (act != null && !RawEnvDTO.ACTION_START.equals(act) && !RawEnvDTO.ACTION_END.equals(act)
+        && !RawEnvDTO.ACTION_RECORD.equals(act)) {
       throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_ACTION);
     }
 
@@ -194,8 +196,8 @@ public class RawEnvServiceImpl implements RawEnvService {
           continue;
         }
         if (r.getEnvSeq() == 0) {
-          // 새 행 값은 [시작]일 때 envMetKey 표의 새 행에 저장
-          if (RawEnvDTO.ACTION_START.equals(act)) {
+          // 새 행 값은 [시작]·[기록]일 때 envMetKey 표의 새 행에 저장
+          if (RawEnvDTO.ACTION_START.equals(act) || RawEnvDTO.ACTION_RECORD.equals(act)) {
             newRowValues = r;
           } else if (act == null && StringUtils.hasText(r.getMsrmnDt())) {
             // 기존 화면(시작·종료 없음) [저장] : 측정일이 있으면 기존 방식 행을 새로 만든다
@@ -237,7 +239,8 @@ public class RawEnvServiceImpl implements RawEnvService {
     // 2) [시작] / [종료]
     if (RawEnvDTO.ACTION_START.equals(act)) {
       RawEnv started = startRow(rawSeq, testSeq, target,
-          newRowValues == null ? null : newRowValues.getZoneSeq(), loginId);
+          newRowValues == null ? null : newRowValues.getZoneSeq(),
+          newRowValues == null ? null : newRowValues.getTestSDt(), loginId);
       if (newRowValues != null) {
         saveValues(started, newRowValues.getTemp(), newRowValues.getTempPlus(),
             newRowValues.getHmdt(), newRowValues.getHmdtPlus(), newRowValues.getBrmt(),
@@ -245,7 +248,9 @@ public class RawEnvServiceImpl implements RawEnvService {
             loginId);
       }
     } else if (RawEnvDTO.ACTION_END.equals(act)) {
-      endRow(rawSeq, testSeq, target, loginId);
+      endRow(rawSeq, testSeq, target, rows, loginId);
+    } else if (RawEnvDTO.ACTION_RECORD.equals(act)) {
+      recordRow(rawSeq, testSeq, target, newRowValues, loginId);
     }
   }
 
@@ -371,10 +376,109 @@ public class RawEnvServiceImpl implements RawEnvService {
   // ------------------------------------------------------------------ 내부
 
   /**
-   * [시작] : 살아있는 행 최대 개수(기본 10, TEL 1) 미만 + 진행 중 행 없음 → 새 행, TEST_S_DT = NOW().
+   * [시작] : 살아있는 행 최대 개수(기본 10, TEL 1) 미만 + 진행 중 행 없음 → 새 행.
+   * 시작 일시 = 입력값(시험배정일 이후 ~ 현재 시각, 2026-12-03), 빈 값이면 NOW().
    * 시작일 기준으로 성적서 발급일·측정설비 교정일 체크. 챔버(구역) 필수 + 사용 중이면 거부.
+   * 같은 시험원 시간 겹침도 [시작, 끝 없음) 으로 확인한다 (과거 시작이면 그사이 다른 기록과 겹칠 수 있음).
    */
   private RawEnv startRow(int rawSeq, int testSeq, EnvMetKey key, Integer zoneSeq,
+      String testSDt, String loginId) {
+    LocalDateTime startAt = null;
+    if (StringUtils.hasText(testSDt)) {
+      startAt = parseStartAt(testSDt, rawSeq, testSeq);
+    }
+    RawEnv saved = insertNewRow(rawSeq, key, zoneSeq, startAt, loginId);
+
+    // 같은 챔버(연계·단독 사용으로 함께 점유되는 챔버 포함)의 측정·현황판 사용, 같은 시험원의 측정·현황판 사용과
+    // [시작 일시, 끝 없음) 으로 겹치는지 본다 (구역 잠금은 requireZone 에서)
+    RawEnvZone zoneHit = findZoneConflict(saved);
+    RawEnvZone memHit = findOverlap(saved);
+
+    // 과거 시작인데 시작 시점은 비어 있고 그 뒤에 다른 사용이 있으면 : 끝난 측정으로 기록하라고 안내 (needEnd)
+    if (startAt != null) {
+      requireEndIfLaterUse(saved.getTestSDt(), zoneHit, memHit);
+    }
+
+    if (zoneHit != null) {
+      log.info("챔버 사용 겹침 - envSeq={}, zoneSeq={}, 상대 {} {}", saved.getEnvSeq(), saved.getZoneSeq(),
+          zoneHit.getUseSrc(), zoneHit.getUseSeq());
+      throw new IllegalArgumentException(
+          String.format(ResponseMessage.CHECK_ENV_ZONE_BUSY, describeUse(zoneHit)));
+    }
+
+    // 1인 1시험: 같은 시험원의 진행 중 측정·현황판 사용이 있으면 안 된다
+    // 예외: RS 끼리(RS #2·#3·#4·RE (10m)/RS (#3실))는 동시에 진행할 수 있다. RS ↔ 다른 시험은 막는다
+    RawEnvZone mine = rawEnvMapper.selectMemBusy(loginId, saved.getEnvSeq(), key == EnvMetKey.RS);
+    if (mine != null) {
+      log.info("1인 1시험 - envSeq={}, memId={}, 상대 {} {}", saved.getEnvSeq(), loginId, mine.getUseSrc(),
+          mine.getUseSeq());
+      throw new IllegalArgumentException(String.format(ResponseMessage.CHECK_ENV_MEM_BUSY, describeUse(mine)));
+    }
+
+    // 같은 시험원의 시간 겹침 : [시작 일시, 끝 없음). 서버 시각 시작이면 위 1인 1시험과 결과가 같고,
+    // 과거 시작이면 그사이 끝난 측정·현황판 사용을 여기서 거부한다 ([종료]에서 막혀 못 닫는 일 방지)
+    if (memHit != null) {
+      log.info("시험원 시간 겹침 - envSeq={}, memId={}, 상대 {} {}", saved.getEnvSeq(), loginId,
+          memHit.getUseSrc(), memHit.getUseSeq());
+      throw new IllegalArgumentException(String.format(ResponseMessage.CHECK_ENV_OVERLAP, describeUse(memHit)));
+    }
+
+    checkStartDate(saved, key, rawSeq, testSeq);
+    return saved;
+  }
+
+  /**
+   * [기록] : 끝난 측정을 시작·종료 일시와 함께 종료된 행으로 만든다 (2026-12-04).
+   * 시작·종료 둘 다 필수. 시작은 [시작]과 같은 기준(시험배정일 이후 ~ 현재), 종료는 [종료]와 같은 기준(시작 ~ 현재).
+   * 같은 표에 진행 중 행이 있으면 거부 ([시작]과 같음). 온도·습도(·기압)·시험자명·서명 필수 ([종료]와 같음).
+   * 겹침은 닫힌 구간 [시작, 종료) 으로 챔버·시험원 모두 본다. 진행 중이 아니므로 1인 1시험(진행 중 확인)은 보지 않는다.
+   */
+  private void recordRow(int rawSeq, int testSeq, EnvMetKey key, RawEnvDTO.RowReq values,
+      String loginId) {
+    if (values == null || !StringUtils.hasText(values.getTestSDt())
+        || !StringUtils.hasText(values.getTestEDt())) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_RECORD_DT);
+    }
+    LocalDateTime startAt = parseStartAt(values.getTestSDt(), rawSeq, testSeq);
+    RawEnv env = insertNewRow(rawSeq, key, values.getZoneSeq(), startAt, loginId);
+
+    saveValues(env, values.getTemp(), values.getTempPlus(), values.getHmdt(), values.getHmdtPlus(),
+        values.getBrmt(), values.getBrmtPlus(), values.getMemName(), values.getAtchFileId(), loginId);
+    requireEndValues(env, key);
+
+    LocalDateTime endAt = resolveEndAt(values.getTestEDt(), env.getTestSDt());
+    if (rawEnvMapper.updateEnd(env.getEnvSeq(), loginId, endAt) == 0) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_STATE);
+    }
+
+    RawEnv saved = rawEnvMapper.selectOne(env.getEnvSeq());
+    checkZoneConflict(saved);
+    checkOverlap(saved);
+    checkStartDate(saved, key, rawSeq, testSeq);
+    afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq), true);
+  }
+
+  /** 입력한 시작 일시 : 형식, 미래 불가, 시험배정일 이후 */
+  private LocalDateTime parseStartAt(String testSDt, int rawSeq, int testSeq) {
+    LocalDateTime startAt = parseDateTime(testSDt);
+    if (startAt == null) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_DATE);
+    }
+    if (startAt.isAfter(LocalDateTime.now())) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_FUTURE);
+    }
+    LocalDate assignDt = rawEnvMapper.selectTestInsDt(rawSupport.resolveTestSeq(testSeq, rawSeq));
+    if (assignDt != null && startAt.toLocalDate().isBefore(assignDt)) {
+      throw new IllegalArgumentException(String.format(ResponseMessage.CHECK_ENV_ASSIGN_DT, assignDt));
+    }
+    return startAt;
+  }
+
+  /**
+   * [시작]·[기록]의 새 행 : 행 수 한도, 진행 중 행 없음, 챔버(구역) 확인·잠금 뒤 시작 일시로 INSERT.
+   * startAt null 이면 NOW(). MEM_ID = 로그인 아이디
+   */
+  private RawEnv insertNewRow(int rawSeq, EnvMetKey key, Integer zoneSeq, LocalDateTime startAt,
       String loginId) {
     List<RawEnv> alive = rawEnvMapper.selectList(rawSeq, key.name());
     if (alive.size() >= key.getMaxRows()) {
@@ -402,39 +506,60 @@ public class RawEnvServiceImpl implements RawEnvService {
     env.setMetKey(key.name());
     env.setZoneSeq(zoneSeq);
     env.setRowNo(rawEnvMapper.selectNextRowNo(rawSeq, key.name()));
+    env.setTestSDt(startAt);
     env.setMemId(loginId);
     env.setInsMemId(loginId);
     rawEnvMapper.insertStart(env);
+    return rawEnvMapper.selectOne(env.getEnvSeq());
+  }
 
-    RawEnv saved = rawEnvMapper.selectOne(env.getEnvSeq());
-
-    // 같은 챔버(연계·단독 사용으로 함께 점유되는 챔버 포함)에 진행 중인 측정·현황판 사용이 있으면 안 된다
-    // (구역 잠금은 requireZone 에서)
-    checkZoneConflict(saved);
-
-    // 1인 1시험: 같은 시험원의 진행 중 측정·현황판 사용이 있으면 안 된다
-    // 예외: RS 끼리(RS #2·#3·#4·RE (10m)/RS (#3실))는 동시에 진행할 수 있다. RS ↔ 다른 시험은 막는다
-    RawEnvZone mine = rawEnvMapper.selectMemBusy(loginId, saved.getEnvSeq(), key == EnvMetKey.RS);
-    if (mine != null) {
-      log.info("1인 1시험 - envSeq={}, memId={}, 상대 {} {}", saved.getEnvSeq(), loginId, mine.getUseSrc(),
-          mine.getUseSeq());
-      throw new IllegalArgumentException(String.format(ResponseMessage.CHECK_ENV_MEM_BUSY, describeUse(mine)));
-    }
-
+  /**
+   * 시작일 기준 : 성적서 발급일 이후면 안 되고, 시작 시점에 측정설비 교정일이 지나 있으면 안 된다
+   * (같은 요청에서 저장한 장비 포함. 예외 시 방법 저장까지 롤백)
+   */
+  private void checkStartDate(RawEnv saved, EnvMetKey key, int rawSeq, int testSeq) {
     LocalDate startDt = saved.getTestSDt().toLocalDate();
-
-    // 시작일도 성적서 발급일 이후면 안 된다 (예외 시 방법 저장까지 롤백)
     rawSupport.validateMsrmnDt(rawSupport.resolveTestSeq(testSeq, rawSeq), startDt);
-
-    // 시작 시점에 측정설비 교정일이 지나 있으면 안 된다 (같은 요청에서 저장한 장비 포함)
     for (String macType : key.getMacTypes()) {
       rawSupport.checkMacReformDate(rawSeq, macType, startDt);
     }
-    return saved;
   }
 
-  /** [종료] : 그 표의 진행 중 행에 TEST_E_DT = NOW(). 온도·습도(·기압)·시험자명 필수 */
-  private void endRow(int rawSeq, int testSeq, EnvMetKey key, String loginId) {
+  /**
+   * 과거 [시작]의 [시작, 끝 없음) 겹침 중, 겹친 사용이 모두 시작 일시 뒤에 시작했다면(시작 시점은 비어 있음)
+   * "그 전에 끝나는 기록으로만 저장할 수 있다"고 needEnd 로 거부한다.
+   * maxEndDt = 가장 먼저 시작한 겹침의 시작 (분 단위 버림 → 그 값으로 끝내면 겹치지 않음).
+   * 겹침이 없거나, 시작 시점에 이미 사용 중인 겹침이 있으면 넘어간다 (뒤의 일반 거부가 처리).
+   */
+  private void requireEndIfLaterUse(LocalDateTime startAt, RawEnvZone... hits) {
+    RawEnvZone first = null;
+    for (RawEnvZone hit : hits) {
+      if (hit == null) {
+        continue;
+      }
+      if (hit.getUseStartDt() == null || !hit.getUseStartDt().isAfter(startAt)) {
+        return;
+      }
+      if (first == null || hit.getUseStartDt().isBefore(first.getUseStartDt())) {
+        first = hit;
+      }
+    }
+    if (first == null) {
+      return;
+    }
+    String maxEndDt = first.getUseStartDt().truncatedTo(ChronoUnit.MINUTES).format(MEMO_DT);
+    log.info("과거 시작 - 종료 일시 필요 startAt={}, maxEndDt={}, 상대 {} {}", startAt, maxEndDt,
+        first.getUseSrc(), first.getUseSeq());
+    throw new RawEnvNeedEndException(String.format(ResponseMessage.CHECK_ENV_NEED_END,
+        startAt.format(MEMO_DT), maxEndDt, describeUse(first)), maxEndDt);
+  }
+
+  /**
+   * [종료] : 그 표의 진행 중 행에 종료 일시. envRows 의 그 행 testEDt(시작 ~ 현재 시각)가 있으면 그 값, 없으면 NOW().
+   * 온도·습도(·기압)·시험자명·서명 필수
+   */
+  private void endRow(int rawSeq, int testSeq, EnvMetKey key, List<RawEnvDTO.RowReq> rows,
+      String loginId) {
     RawEnv open = null;
     for (RawEnv env : rawEnvMapper.selectList(rawSeq, key.name())) {
       if (env.isInProgress()) {
@@ -449,20 +574,56 @@ public class RawEnvServiceImpl implements RawEnvService {
       throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_OWNER);
     }
 
-    // 서명은 성적서용 필수값 (시간 겹침 확인은 서명이 아니라 [시작]을 누른 로그인 아이디로 한다)
-    if (!StringUtils.hasText(open.getTemp()) || !StringUtils.hasText(open.getHmdt())
-        || !StringUtils.hasText(open.getMemName()) || !StringUtils.hasText(open.getSignUrl())
-        || (key.hasBrmt() && !StringUtils.hasText(open.getBrmt()))) {
-      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_REQUIRED);
-    }
+    requireEndValues(open, key);
 
-    if (rawEnvMapper.updateEnd(open.getEnvSeq(), loginId) == 0) {
+    String testEDt = null;
+    if (rows != null) {
+      for (RawEnvDTO.RowReq r : rows) {
+        if (r != null && r.getEnvSeq() == open.getEnvSeq()) {
+          testEDt = r.getTestEDt();
+          break;
+        }
+      }
+    }
+    LocalDateTime endAt = StringUtils.hasText(testEDt) ? resolveEndAt(testEDt, open.getTestSDt()) : null;
+
+    if (rawEnvMapper.updateEnd(open.getEnvSeq(), loginId, endAt) == 0) {
       throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_STATE);
     }
 
     RawEnv saved = rawEnvMapper.selectOne(open.getEnvSeq());
     checkOverlap(saved);
     afterDateChange(saved, rawSupport.resolveTestSeq(testSeq, rawSeq), true);
+  }
+
+  /** [종료]·[기록] 필수값 : 온도·습도(·기압)·시험자명·서명. 서명은 성적서용 (시간 겹침 확인은 [시작]을 누른 로그인 아이디로 한다) */
+  private void requireEndValues(RawEnv env, EnvMetKey key) {
+    if (!StringUtils.hasText(env.getTemp()) || !StringUtils.hasText(env.getHmdt())
+        || !StringUtils.hasText(env.getMemName()) || !StringUtils.hasText(env.getSignUrl())
+        || (key.hasBrmt() && !StringUtils.hasText(env.getBrmt()))) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_REQUIRED);
+    }
+  }
+
+  /**
+   * 입력한 종료 일시 : 형식, 미래 불가, 시작 이후.
+   * 화면은 분 단위 : 시작과 같은 분이면 시작 일시(초 포함)로 둔다 (소요시간 0분)
+   */
+  private LocalDateTime resolveEndAt(String testEDt, LocalDateTime startAt) {
+    LocalDateTime endAt = parseDateTime(testEDt);
+    if (endAt == null) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_DATE);
+    }
+    if (endAt.isAfter(LocalDateTime.now())) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_FUTURE);
+    }
+    if (endAt.isBefore(startAt)) {
+      if (!endAt.equals(startAt.truncatedTo(ChronoUnit.MINUTES))) {
+        throw new IllegalArgumentException(ResponseMessage.CHECK_ENV_DATE);
+      }
+      endAt = startAt;
+    }
+    return endAt;
   }
 
   /**
@@ -585,21 +746,27 @@ public class RawEnvServiceImpl implements RawEnvService {
   /**
    * 같은 시험원의 다른 측정·현황판 사용과 시간이 겹치면 거부 (예외 → 방법 저장까지 롤백).
    * 시험원 = 이 행의 MEM_ID ([시작]을 누른 로그인 아이디). [시작] 때 1인 1시험 확인(selectMemBusy)과 같은 기준.
-   * 시작·종료가 비어 있거나 이관 행·챔버 없는 행이면 넘어간다. RS 끼리는 겹쳐도 된다 (1인 1시험 RS 예외).
+   * 진행 중 행([시작] 직후)은 끝 없음으로 본다. 시작이 비어 있거나 이관 행·챔버 없는 행이면 넘어간다.
+   * RS 끼리는 겹쳐도 된다 (1인 1시험 RS 예외).
    */
   private void checkOverlap(RawEnv env) {
-    if (env == null || env.getMigYn() != 0 || !StringUtils.hasText(env.getMemId())
-        || env.getZoneSeq() == null || env.getTestSDt() == null || env.getTestEDt() == null) {
-      return;
-    }
-    RawEnvZone hit = rawEnvMapper.selectOverlap(env.getEnvSeq(), env.getMemId().trim(),
-        env.getTestSDt(), env.getTestEDt(), EnvMetKey.of(env.getMetKey()) == EnvMetKey.RS);
+    RawEnvZone hit = findOverlap(env);
     if (hit == null) {
       return;
     }
     log.info("시험원 시간 겹침 - envSeq={}, memId={}, 상대 {} {}", env.getEnvSeq(), env.getMemId(),
         hit.getUseSrc(), hit.getUseSeq());
     throw new IllegalArgumentException(String.format(ResponseMessage.CHECK_ENV_OVERLAP, describeUse(hit)));
+  }
+
+  /** checkOverlap 의 겹침 1건 (가장 먼저 시작한 것), 없으면 null */
+  private RawEnvZone findOverlap(RawEnv env) {
+    if (env == null || env.getMigYn() != 0 || !StringUtils.hasText(env.getMemId())
+        || env.getZoneSeq() == null || env.getTestSDt() == null) {
+      return null;
+    }
+    return rawEnvMapper.selectOverlap(env.getEnvSeq(), env.getMemId().trim(), env.getTestSDt(),
+        env.getTestEDt(), EnvMetKey.of(env.getMetKey()) == EnvMetKey.RS);
   }
 
   private void writeMemo(int testSeq, String title, RawEnv env, String reason, String loginId) {
@@ -703,19 +870,7 @@ public class RawEnvServiceImpl implements RawEnvService {
    * 진행 중 행은 끝이 없는 것으로 본다. 구역이 없거나 동시 사용 허용(MULTI_YN=1) 구역, 이관 행은 넘어간다.
    */
   private void checkZoneConflict(RawEnv env) {
-    if (env == null || env.getZoneSeq() == null || env.getMigYn() != 0
-        || env.getTestSDt() == null) {
-      return;
-    }
-    RawEnvZone zone = rawEnvMapper.selectZone(env.getZoneSeq());
-    if (zone == null || zone.getMultiYn() == 1) {
-      return;
-    }
-    // 이미 잠갔으면 그대로 통과한다 (같은 트랜잭션). 함께 점유되는 구역까지
-    lockZones(env.getZoneSeq());
-
-    RawEnvZone hit = rawEnvMapper.selectZoneConflict(env.getEnvSeq(), env.getZoneSeq(),
-        env.getTestSDt(), env.getTestEDt());
+    RawEnvZone hit = findZoneConflict(env);
     if (hit == null) {
       return;
     }
@@ -723,6 +878,22 @@ public class RawEnvServiceImpl implements RawEnvService {
         hit.getUseSrc(), hit.getUseSeq());
     throw new IllegalArgumentException(
         String.format(ResponseMessage.CHECK_ENV_ZONE_BUSY, describeUse(hit)));
+  }
+
+  /** checkZoneConflict 의 겹침 1건 (가장 먼저 시작한 것), 없으면 null. 함께 점유되는 구역까지 잠근 뒤 조회한다 */
+  private RawEnvZone findZoneConflict(RawEnv env) {
+    if (env == null || env.getZoneSeq() == null || env.getMigYn() != 0
+        || env.getTestSDt() == null) {
+      return null;
+    }
+    RawEnvZone zone = rawEnvMapper.selectZone(env.getZoneSeq());
+    if (zone == null || zone.getMultiYn() == 1) {
+      return null;
+    }
+    // 이미 잠갔으면 그대로 통과한다 (같은 트랜잭션)
+    lockZones(env.getZoneSeq());
+    return rawEnvMapper.selectZoneConflict(env.getEnvSeq(), env.getZoneSeq(), env.getTestSDt(),
+        env.getTestEDt());
   }
 
   /**
