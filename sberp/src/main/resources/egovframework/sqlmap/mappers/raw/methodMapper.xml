@@ -18,6 +18,7 @@
 			ROOM1_YN,
 			ROOM2_YN,
 			ROOM3_YN,
+			ROOM4_YN,
 			ROOM_ETC_YN,
 			ROOM_ETC,
 			TEMP,
@@ -47,6 +48,7 @@
 			#{room1Yn},
 			#{room2Yn},
 			#{room3Yn},
+			#{room4Yn},
 			#{roomEtcYn},
 			#{roomEtc},
 			NULL,
@@ -73,6 +75,7 @@
 			ROOM1_YN = #{room1Yn},
 			ROOM2_YN = #{room2Yn},
 			ROOM3_YN = #{room3Yn},
+			ROOM4_YN = #{room4Yn},
 			ROOM_ETC_YN = #{roomEtcYn},
 			ROOM_ETC = #{roomEtc},
 			RESULT_CODE = #{resultCode},
@@ -267,6 +270,7 @@
 		    ROOM1_YN,
 		    ROOM2_YN,
 		    ROOM3_YN,
+		    ROOM4_YN,
 		    ROOM_ETC_YN,
 			ROOM_ETC,
 		    TEMP,
@@ -298,6 +302,8 @@
 		    HZ1_CODE,
 		    HZ1_VLT10M_YN,
 		    HZ1_VLT3M_YN,
+		    HZ1_VLT3F10M_YN,
+		    HZ1_VLT3F3M_YN,
 		    HZ1_VLT_ETC1,
 		    HZ1_VLT_ETC1_YN,
 		    HZ1_VLT_ETC2,
@@ -324,6 +330,8 @@
 		    HZ2_CODE,
 		    HZ2_VLT10M_YN,
 		    HZ2_VLT3M_YN,
+		    HZ2_VLT3F10M_YN,
+		    HZ2_VLT3F3M_YN,
 		    HZ2_VLT_ETC1,
 		    HZ2_VLT_ETC1_YN,
 		    HZ2_VLT_ETC2,
@@ -346,6 +354,9 @@
 		    HZ2_RESULT_CODE,
 		    
 			HZ3_VLT10M_YN,
+			HZ3_VLT3M_YN,
+			HZ3_VLT3F10M_YN,
+			HZ3_VLT_ETC1,
 			HZ3_VLT_ETC1_YN,
 			HZ3_LNGTH_3M_YN,
 			HZ3_TEMP,
@@ -390,6 +401,8 @@
 			HZ1_CODE,
 			HZ1_VLT10M_YN,
 			HZ1_VLT3M_YN,
+			HZ1_VLT3F10M_YN,
+			HZ1_VLT3F3M_YN,
 			HZ1_VLT_ETC1,
 			HZ1_VLT_ETC1_YN,
 			HZ1_VLT_ETC2,
@@ -416,6 +429,8 @@
 			HZ2_CODE,
 			HZ2_VLT10M_YN,
 			HZ2_VLT3M_YN,
+			HZ2_VLT3F10M_YN,
+			HZ2_VLT3F3M_YN,
 			HZ2_VLT_ETC1,
 			HZ2_VLT_ETC1_YN,
 			HZ2_VLT_ETC2,
@@ -441,6 +456,9 @@
 			<if test="hz3VltEtc1Yn != null and hz3VltEtc1Yn != ''">HZ3_VLT_ETC1_YN,</if>
 			<if test="hz3Lngth3mYn != null and hz3Lngth3mYn != ''">HZ3_LNGTH_3M_YN,</if>
 			<if test="hz3ResultCode != null and hz3ResultCode != ''">HZ3_RESULT_CODE,</if>
+			HZ3_VLT3M_YN,
+			HZ3_VLT3F10M_YN,
+			HZ3_VLT_ETC1,
 			
 			INS_MEM_ID,
 			UDT_MEM_ID
@@ -457,6 +475,8 @@
 			#{hz1Code},
 			#{hz1Vlt10mYn},
 			#{hz1Vlt3mYn},
+			#{hz1Vlt3f10mYn},
+			#{hz1Vlt3f3mYn},
 			#{hz1VltEtc1},
 			#{hz1VltEtc1Yn},
 			#{hz1VltEtc2},
@@ -483,6 +503,8 @@
 			#{hz2Code},
 			#{hz2Vlt10mYn},
 			#{hz2Vlt3mYn},
+			#{hz2Vlt3f10mYn},
+			#{hz2Vlt3f3mYn},
 			#{hz2VltEtc1},
 			#{hz2VltEtc1Yn},
 			#{hz2VltEtc2},
@@ -508,6 +530,9 @@
 			<if test="hz3VltEtc1Yn != null and hz3VltEtc1Yn != ''">#{hz3VltEtc1Yn},</if>
 			<if test="hz3Lngth3mYn != null and hz3Lngth3mYn != ''">#{hz3Lngth3mYn},</if>
 			<if test="hz3ResultCode != null and hz3ResultCode != ''">#{hz3ResultCode},</if>
+			#{hz3Vlt3mYn},
+			#{hz3Vlt3f10mYn},
+			#{hz3VltEtc1},
 			
 			#{insMemId},
 			#{udtMemId}
@@ -529,6 +554,8 @@
 			<if test="hz1ResultCode != null">
 			HZ1_VLT10M_YN = #{hz1Vlt10mYn},
 			HZ1_VLT3M_YN = #{hz1Vlt3mYn},
+			HZ1_VLT3F10M_YN = #{hz1Vlt3f10mYn},
+			HZ1_VLT3F3M_YN = #{hz1Vlt3f3mYn},
 			HZ1_VLT_ETC1_YN = #{hz1VltEtc1Yn},
 			HZ1_VLT_ETC2 = #{hz1VltEtc2},
 			HZ1_VLT_ETC2_YN = #{hz1VltEtc2Yn},
@@ -538,8 +565,6 @@
 			</if>
 			
 			HZ2_CODE = #{hz2Code},
-			HZ2_VLT_ETC1 = #{hz2VltEtc1},
-			HZ2_VLT_ETC1_YN = #{hz2VltEtc1Yn},
 			HZ2_VLT_ETC2 = #{hz2VltEtc2},
 			HZ2_VLT_ETC2_YN = #{hz2VltEtc2Yn},
 			HZ2_LNGTH_1M_YN = #{hz2Lngth1mYn},
@@ -548,6 +573,11 @@
 			<if test="hz2ResultCode != null">
 			HZ2_VLT10M_YN = #{hz2Vlt10mYn},
 			HZ2_VLT3M_YN = #{hz2Vlt3mYn},
+			HZ2_VLT3F10M_YN = #{hz2Vlt3f10mYn},
+			HZ2_VLT3F3M_YN = #{hz2Vlt3f3mYn},
+			<!-- 9814 REB 가 직접입력으로 쓰므로 대역2 결과가 있을 때만 갱신 (REA·REC 저장 시 보존) -->
+			HZ2_VLT_ETC1 = #{hz2VltEtc1},
+			HZ2_VLT_ETC1_YN = #{hz2VltEtc1Yn},
 			HZ2_LNGTH_3M_YN = #{hz2Lngth3mYn},
 			HZ2_LNGTH_10M_YN = #{hz2Lngth10mYn},
 			HZ2_RESULT_CODE = #{hz2ResultCode},
@@ -555,6 +585,9 @@
 			
 			<if test="hz3ResultCode != null">
 			HZ3_VLT10M_YN = #{hz3Vlt10mYn},
+			HZ3_VLT3M_YN = #{hz3Vlt3mYn},
+			HZ3_VLT3F10M_YN = #{hz3Vlt3f10mYn},
+			HZ3_VLT_ETC1 = #{hz3VltEtc1},
 			HZ3_VLT_ETC1_YN = #{hz3VltEtc1Yn},
 			HZ3_LNGTH_3M_YN = #{hz3Lngth3mYn},
 			HZ3_RESULT_CODE = #{hz3ResultCode},
@@ -2060,7 +2093,7 @@
 		INSERT INTO METHOD_CK_TB
 		(
 			CK_SEQ, RAW_SEQ, VLT_AC_YN, VLT_ETC, VLT_ETC_YN,
-			ROOM1_YN, ROOM2_YN, ROOM3_YN, ROOM_ETC_YN, ROOM_ETC,
+			ROOM1_YN, ROOM2_YN, ROOM3_YN, ROOM4_YN, ROOM_ETC_YN, ROOM_ETC,
 			TEMP, TEMP_PLUS, HMDT, HMDT_PLUS,
 			MSRMN_YEAR, MSRMN_MON, MSRMN_DAY, MSRMN_HOUR, MSRMN_MIN,
 			SIGN, SIGN_URL, RESULT_CODE, INS_MEM_ID, UDT_MEM_ID
@@ -2068,7 +2101,7 @@
 		VALUES
 		(
 			#{ckSeq}, #{rawSeq}, #{vltAcYn}, #{vltEtc}, #{vltEtcYn},
-			#{room1Yn}, #{room2Yn}, #{room3Yn}, #{roomEtcYn}, #{roomEtc},
+			#{room1Yn}, #{room2Yn}, #{room3Yn}, #{room4Yn}, #{roomEtcYn}, #{roomEtc},
 			NULL, NULL, NULL, NULL,
 			0, 0, 0, 0, 0,
 			NULL, NULL, #{resultCode}, #{insMemId}, #{udtMemId}
@@ -2080,6 +2113,7 @@
 			ROOM1_YN = #{room1Yn},
 			ROOM2_YN = #{room2Yn},
 			ROOM3_YN = #{room3Yn},
+			ROOM4_YN = #{room4Yn},
 			ROOM_ETC_YN = #{roomEtcYn},
 			ROOM_ETC = #{roomEtc},
 			RESULT_CODE = #{resultCode},
@@ -2089,7 +2123,7 @@
 	
 	<select id="clkDetail" parameterType="int" resultType="clkDTO">
 		SELECT CK_SEQ, RAW_SEQ, VLT_AC_YN, VLT_ETC, VLT_ETC_YN,
-		    ROOM1_YN, ROOM2_YN, ROOM3_YN, ROOM_ETC_YN, ROOM_ETC,
+		    ROOM1_YN, ROOM2_YN, ROOM3_YN, ROOM4_YN, ROOM_ETC_YN, ROOM_ETC,
 		    TEMP, TEMP_PLUS, HMDT, HMDT_PLUS,
 		    MSRMN_YEAR, MSRMN_MON, MSRMN_DAY, MSRMN_HOUR, MSRMN_MIN,
 		    SIGN, SIGN_URL ATCH_FILE_ID, RESULT_CODE

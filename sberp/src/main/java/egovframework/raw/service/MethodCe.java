@@ -69,11 +69,15 @@ public class MethodCe {
   @Column
   private int room3Yn;
 
-  @ApiModelProperty(value = "시험장소4 ", example = "")
+  @ApiModelProperty(value = "시험장소4: 3F 전자파 차폐실 ", example = "0")
+  @Column
+  private int room4Yn;
+
+  @ApiModelProperty(value = "시험장소 기타 ", example = "")
   @Column
   private int roomEtcYn;
 
-  @ApiModelProperty(value = "시험장소4 ", example = "")
+  @ApiModelProperty(value = "시험장소 기타 ", example = "")
   @Column
   private String roomEtc;
 
