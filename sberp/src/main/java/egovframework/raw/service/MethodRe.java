@@ -66,14 +66,6 @@ public class MethodRe {
   @Column
   private int hz1Vlt3mYn;
 
-  @ApiModelProperty(value = "대역1_시험장소_3F 10 m 반무반사실 ", example = "")
-  @Column
-  private int hz1Vlt3f10mYn;
-
-  @ApiModelProperty(value = "대역1_시험장소_3F 3 m 반무반사실 ", example = "")
-  @Column
-  private int hz1Vlt3f3mYn;
-
 
   @ApiModelProperty(value = "대역1_시험전압_ETC1 ", example = "")
   @Column
@@ -204,14 +196,6 @@ public class MethodRe {
   @Column
   private int hz2Vlt3mYn;
 
-  @ApiModelProperty(value = "대역2_시험장소_3F 10 m 반무반사실 ", example = "")
-  @Column
-  private int hz2Vlt3f10mYn;
-
-  @ApiModelProperty(value = "대역2_시험장소_3F 3 m 반무반사실 ", example = "")
-  @Column
-  private int hz2Vlt3f3mYn;
-
 
   @ApiModelProperty(value = "대역2_시험전압_ETC1 ", example = "")
   @Column
@@ -316,18 +300,6 @@ public class MethodRe {
   @ApiModelProperty(value = "대역3_시험전압10M_YN ", example = "")
   @Column
   private int hz3Vlt10mYn;
-
-  @ApiModelProperty(value = "대역3_시험장소_1F 반무반사실 #1 ", example = "")
-  @Column
-  private int hz3Vlt3mYn;
-
-  @ApiModelProperty(value = "대역3_시험장소_3F 10 m 반무반사실 ", example = "")
-  @Column
-  private int hz3Vlt3f10mYn;
-
-  @ApiModelProperty(value = "대역3_시험장소_직접입력 ", example = "")
-  @Column
-  private String hz3VltEtc1;
 
   
   @ApiModelProperty(value = "대역3_시험전압_ETC1 ", example = "")
