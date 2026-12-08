@@ -33,8 +33,9 @@ GRANT SELECT, INSERT, UPDATE ON erp.CHAMBER_ZONE_TB     TO 'chamber_svc'@'%';
 GRANT SELECT, INSERT, DELETE ON erp.CHAMBER_ZONE_MET_TB TO 'chamber_svc'@'%';
 
 -- 로그인: 확인에 쓰는 컬럼만 읽고, 실패 횟수·잠금 컬럼만 고친다 (ERP 와 같은 컬럼을 함께 쓴다)
+-- WORK_STATE: 재직상태 (1 재직만 시험원 목록, 3 퇴사는 로그인 불가). 2026-12-04 추가
 -- DEPT_SEQ·AUTH_CODE: 권한 판단 (EMC 부서 = 일반 사용자, + P04 = 기술책임자, P01 = 관리자, P02 = 조회 전용)
-GRANT SELECT (ID, PASSWORD, MEM_NAME, LOCK_YN, REV_YN, QUIT_DT, FAIL_PASS_CNT, DEPT_SEQ, AUTH_CODE) ON erp.MEMBER_TB TO 'chamber_svc'@'%';
+GRANT SELECT (ID, PASSWORD, MEM_NAME, LOCK_YN, REV_YN, QUIT_DT, WORK_STATE, FAIL_PASS_CNT, DEPT_SEQ, AUTH_CODE) ON erp.MEMBER_TB TO 'chamber_svc'@'%';
 GRANT UPDATE (FAIL_PASS_CNT, LOCK_YN) ON erp.MEMBER_TB TO 'chamber_svc'@'%';
 
 -- 예전 측정일 (시험원 현황의 ◆, 2026-12-02). ERP 배포 전 기존 화면에서 입력한 측정일을 시험방법 테이블에서 읽는다.

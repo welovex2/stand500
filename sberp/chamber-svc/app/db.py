@@ -819,7 +819,9 @@ def delete_etc_use(use_seq: int, reason: str, mem_id: str, is_rev: bool) -> None
 
 # ---------------------------------------------------------------- 시험원 (기술책임자·관리자가 시험원을 고를 때)
 
-_EMC_MEMBER_WHERE = "DEPT_SEQ = %s AND NOT (QUIT_DT IS NOT NULL AND QUIT_DT > '1900-01-01' AND QUIT_DT <= NOW())"
+# 재직 여부는 재직상태(WORK_STATE, 코드 PW: 1 재직 · 2 휴직 · 3 퇴사)만 본다. 퇴사일(QUIT_DT)은 보지 않는다 (2026-12-04).
+# ERP 공통 목록(cmmMapper 의 WORK_STATE = '1')과 같은 기준
+_EMC_MEMBER_WHERE = "DEPT_SEQ = %s AND WORK_STATE = '1'"
 
 
 def fetch_members() -> List[dict]:
@@ -997,7 +999,7 @@ def fetch_member(mem_id: str) -> Optional[dict]:
         cur.execute(
             f"""
 SELECT ID, PASSWORD, MEM_NAME, LOCK_YN, DEPT_SEQ, AUTH_CODE, FAIL_PASS_CNT,
-       IF(QUIT_DT IS NOT NULL AND QUIT_DT > '1900-01-01' AND QUIT_DT <= NOW(), 1, 0) AS QUIT_YN
+       IF(WORK_STATE = '3', 1, 0) AS QUIT_YN   -- 재직상태가 퇴사(3)일 때만 막는다. 퇴사일은 보지 않는다
   FROM MEMBER_TB
  WHERE ID = %s""",
             (mem_id,),

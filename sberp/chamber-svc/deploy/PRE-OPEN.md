@@ -24,6 +24,12 @@ ERP 운영 반영이 늦어져 현황판(chamber-svc)을 먼저 연다.
 
 권한이 없으면 현황판은 그대로 뜨고, ◆ 에 시험방법 테이블 측정일만 빠진다 (로그에 경고).
 
+**`MEMBER_TB.WORK_STATE` 권한은 반드시 먼저** (2026-12-04): 재직 여부를 퇴사일 대신 재직상태(1 재직)로 본다.
+이 컬럼 권한 없이 새 이미지를 띄우면 로그인 · 시험원 목록 쿼리가 실패한다. 같은 파일을 실행하면 함께 들어간다.
+```sql
+SHOW GRANTS FOR 'chamber_svc'@'%';   -- MEMBER_TB 줄에 WORK_STATE 가 있어야 한다
+```
+
 ## 2. 올리기 · 띄우기 · nginx
 
 `DEPLOY-26-8.md` 2장 그대로 (업로드 → `docker compose up -d --build chamber-svc` → health → nginx location 2개 → reload).
