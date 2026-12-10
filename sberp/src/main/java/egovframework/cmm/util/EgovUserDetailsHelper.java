@@ -44,6 +44,19 @@ public class EgovUserDetailsHelper {
   }
 
   /**
+   * 로그인 아이디. 요청 밖(스케줄러·배치·비동기)이거나 비로그인이면 null.
+   * getAuthenticatedUser() 는 요청 밖에서 NPE 가 나므로 매퍼 bind 등에서는 이것을 쓴다.
+   */
+  public static String getLoginId() {
+    RequestAttributes ra = RequestContextHolder.getRequestAttributes();
+    if (ra == null) {
+      return null;
+    }
+    LoginVO user = (LoginVO) ra.getAttribute("LoginVO", RequestAttributes.SCOPE_SESSION);
+    return user == null ? null : user.getId();
+  }
+
+  /**
    * 인증된 사용자의 권한 정보를 가져온다. 예) [ROLE_ADMIN, ROLE_USER, ROLE_A, ROLE_B, ROLE_RESTRICTED,
    * IS_AUTHENTICATED_FULLY, IS_AUTHENTICATED_REMEMBERED, IS_AUTHENTICATED_ANONYMOUSLY]
    * 

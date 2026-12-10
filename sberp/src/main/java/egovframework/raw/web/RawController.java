@@ -566,7 +566,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.ceDetail(rawSeq);
       if (detail == null) {
@@ -574,14 +573,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new CeDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CE"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CE"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "CE"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -693,7 +692,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.reDetail(rawSeq);
       if (detail == null) {
@@ -701,14 +699,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new ReDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "RE1", "RE2", "RE3"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "RE1", "RE2", "RE3"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "RE1", "RE2", "RE3"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -846,7 +844,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.esdDetail(rawSeq);
       if (detail == null) {
@@ -854,14 +851,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new EsdDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "ESD"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "ESD"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "ESD"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1048,7 +1045,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.rsDetail(rawSeq);
       if (detail == null) {
@@ -1056,14 +1052,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new RsDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "RS"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "RS"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "RS"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1165,7 +1161,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.eftDetail(rawSeq);
       if (detail == null) {
@@ -1173,14 +1168,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new EftDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "EFT"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "EFT"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "EFT"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1287,7 +1282,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.surgeDetail(rawSeq);
       if (detail == null) {
@@ -1295,14 +1289,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new SurgeDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "SURGE"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "SURGE"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "SURGE"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1409,7 +1403,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.csDetail(rawSeq);
       if (detail == null) {
@@ -1417,14 +1410,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new CsDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CS"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CS"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "CS"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1530,7 +1523,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.mfDetail(rawSeq);
       if (detail == null) {
@@ -1538,14 +1530,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new MfDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "MF"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "MF"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "MF"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1652,7 +1644,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.vdipDetail(rawSeq);
       if (detail == null) {
@@ -1660,14 +1651,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new VdipDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "VDIP"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "VDIP"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "VDIP"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1850,7 +1841,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.clkDetail(rawSeq);
       if (detail == null) {
@@ -1858,14 +1848,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new ClkDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CLK"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "CLK"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "CLK"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -1968,7 +1958,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.dpDetail(rawSeq);
       if (detail == null) {
@@ -1976,14 +1965,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new DpDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "DP"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "DP"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "DP"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 
@@ -2081,7 +2070,6 @@ public class RawController {
     if (rawSeq == 0) {
       result = false;
       msg = ResponseMessage.NO_DATA;
-      detail.setEditYn(rawService.selectEditYn(testSeq)); // 로데이터가 없어도 [저장] 표시 기준 (#26-8)
     } else {
       detail = rawService.telDetail(rawSeq);
       if (detail == null) {
@@ -2089,14 +2077,14 @@ public class RawController {
         msg = ResponseMessage.NO_DATA;
         // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
         detail = new TelDTO();
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "TEL"));
       } else {
         detail.setTestSeq(testSeq);
-        detail.setEditYn(rawService.selectEditYn(testSeq));
-        detail.setEnvList(envTables(rawSeq, testSeq, "TEL"));
       }
+      detail.setEnvList(envTables(rawSeq, testSeq, "TEL"));
     }
+
+    // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
+    detail.setEditYn(rawService.selectEditYn(testSeq));
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).data(detail).build();
 

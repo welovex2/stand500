@@ -546,7 +546,7 @@
 	</select>
 		
 	<select id="detail" parameterType="rawSearchDTO" resultType="rawData">
-		<bind name="rawEditUser" value="@org.springframework.web.context.request.RequestContextHolder@getRequestAttributes() == null ? null : (@egovframework.cmm.util.EgovUserDetailsHelper@getAuthenticatedUser() == null ? null : @egovframework.cmm.util.EgovUserDetailsHelper@getAuthenticatedUser().id)"/>
+		<bind name="rawEditUser" value="@egovframework.cmm.util.EgovUserDetailsHelper@getLoginId()"/>
 		SELECT
 		    RAW_SEQ,
 		    CONCAT ('SB', JOB_TB.SBK_YM, '-' , JOB_TB.SBK_TYPE, LPAD(JOB_TB.SBK_SEQ,4,0),
@@ -1213,7 +1213,7 @@
 	
 	<!-- 프로젝트완료 후에도 로데이터 수정 허용 로그인 ID : 공통코드 RU (TYPE_NAME = 로그인 아이디, USE_YN = 1) -->
 	<select id="selectEditYn" parameterType="int" resultType="int">
-		<bind name="rawEditUser" value="@org.springframework.web.context.request.RequestContextHolder@getRequestAttributes() == null ? null : (@egovframework.cmm.util.EgovUserDetailsHelper@getAuthenticatedUser() == null ? null : @egovframework.cmm.util.EgovUserDetailsHelper@getAuthenticatedUser().id)"/>
+		<bind name="rawEditUser" value="@egovframework.cmm.util.EgovUserDetailsHelper@getLoginId()"/>
 		/* 시험이 없어도 1행 (1 = 수정 가능) */
 		SELECT IF(EXISTS (SELECT 1 FROM COMCODE_TB rcu WHERE rcu.TOP_CD = 'RU' AND rcu.USE_YN = 1 AND rcu.TYPE_NAME = #{rawEditUser}), 1,
 		          IFNULL((SELECT RAW_EDIT_YN FROM TEST_TB WHERE TEST_SEQ = #{testSeq}), 1))
