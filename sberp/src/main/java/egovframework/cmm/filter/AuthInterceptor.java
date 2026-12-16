@@ -17,6 +17,66 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthInterceptor extends HandlerInterceptorAdapter {
 
     /**
+     * 메뉴 권한 판정 모드 환경변수.
+     * <ul>
+     * <li>비었거나 {@code log}: 막지 않고 "권한 거부(감시)" 로그만 남긴다 (기본값)</li>
+     * <li>{@code enforce-write}: 쓰기 거부만 막고, 읽기 거부는 로그만 남긴다. 다른 화면이 불러 쓰는 공통 조회가
+     * 막히는 사고를 피하면서 삭제·등록 구멍은 막는다</li>
+     * <li>{@code enforce}: 읽기·쓰기 거부 모두 막는다</li>
+     * </ul>
+     */
+    public static final String ENV_AUTHZ_MODE = "GLOBALS_AUTHZ_MODE";
+
+    private static final String MODE = readEnv(ENV_AUTHZ_MODE).toLowerCase();
+
+    private static final boolean ENFORCE_READ = "enforce".equals(MODE);
+
+    private static final boolean ENFORCE_WRITE = ENFORCE_READ || "enforce-write".equals(MODE);
+
+    static {
+        log.info("메뉴 권한 판정 모드: {}", ENFORCE_READ ? "enforce (읽기·쓰기 차단)"
+                : ENFORCE_WRITE ? "enforce-write (쓰기만 차단, 읽기는 감시)" : "log (감시만)");
+    }
+
+    private static String readEnv(String name) {
+        String v = System.getenv(name);
+        if (v == null || v.trim().isEmpty()) {
+            v = System.getProperty(name);
+        }
+        return v == null ? "" : v.trim();
+    }
+
+    /**
+     * 모든 요청의 메뉴 권한을 여기서 본다 ({@link MenuPermission}). 컨트롤러가 isAuthenticated() 를 부르지 않아도 적용된다.
+     */
+    private boolean checkMenuPermission(HttpServletRequest request, HttpServletResponse response,
+            LoginVO loginVO) throws java.io.IOException {
+        // getRequestURI() 는 디코딩 전 원문이라 %73bk(=sbk)·;x 같은 표기로 메뉴 코드 대조를 피할 수 있다.
+        // 컨트롤러 매핑과 같은 기준인 servletPath(디코딩·정규화, ;파라미터 제거)로 판정한다.
+        String path = lookupPath(request);
+        MenuPermission.Decision d = MenuPermission.check(loginVO.getPower(), path, request.getMethod());
+        if (d == MenuPermission.Decision.UNMAPPED && MenuPermission.isWrite(path, request.getMethod())) {
+            // 권한 표에 연결된 메뉴가 없는 쓰기 API (차단 대상이 아니라 별칭 추가 검토용)
+            log.info("권한 미연결 쓰기 {} {} - user={}, auth={}", request.getMethod(), path, loginVO.getId(),
+                    loginVO.getAuthCode());
+        }
+        if (d != MenuPermission.Decision.DENY_READ && d != MenuPermission.Decision.DENY_WRITE) {
+            return true;
+        }
+        boolean block = d == MenuPermission.Decision.DENY_WRITE ? ENFORCE_WRITE : ENFORCE_READ;
+        log.warn("권한 거부({}) {} {} {} - user={}, auth={}", block ? "차단" : "감시", d, request.getMethod(),
+                path, loginVO.getId(), loginVO.getAuthCode());
+        if (!block) {
+            return true;
+        }
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"result\":false,\"data\":null,\"message\":\""
+                .concat(ResponseMessage.UNAUTHORIZED).concat("\"}"));
+        return false;
+    }
+
+    /**
      * 성적서·첨부 이미지 — pdf-svc·{@code <img>} 가 세션 쿠키 없이 요청한다.
      */
     public static boolean isPublicImageRequest(HttpServletRequest request) {
@@ -73,7 +133,7 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
 //            log.info("username={}, age={}", data.getUsername(), data.getAge());
 //            return true;
             if (loginVO != null && loginVO.getId() != null) {
-                return true;
+                return checkMenuPermission(request, response, loginVO);
             } else {
             	log.warn("{} {} - {}", request.getMethod(), request.getRequestURI(),
             			ResponseMessage.NO_LOGIN);
