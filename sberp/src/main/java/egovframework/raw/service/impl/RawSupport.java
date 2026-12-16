@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import egovframework.cmm.service.ResponseMessage;
+import egovframework.cmm.util.EgovUserDetailsHelper;
 import egovframework.raw.service.MethodMapper;
 import egovframework.raw.service.RawData;
 import egovframework.raw.service.RawEnvDtRange;
@@ -130,16 +131,43 @@ public class RawSupport {
     }
   }
 
-  /** 로데이터 수정 가능 여부 (프로젝트완료면 불가) */
+  /**
+   * 요청의 testSeq 와 rawSeq 가 같은 로데이터를 가리키는지. 둘 중 하나라도 없으면(0) 비교하지 않고, 음수면 거부한다.
+   * 재발행 시험은 원본 시험의 로데이터를 쓰므로 RAW_TB.TEST_SEQ 가 아니라 {@link #resolveRawSeqByTestSeq} 로 비교한다.
+   * <p>
+   * 잠금 검사는 testSeq 로, 저장은 rawSeq 로 하기 때문에, 이 검사가 없으면 수정 가능한 시험의 testSeq 와 완료된 시험의
+   * rawSeq 를 섞어 보내 잠긴 로데이터를 고칠 수 있었다.
+   */
+  public boolean isSameRaw(int testSeq, int rawSeq) {
+    if (testSeq < 0 || rawSeq < 0) {
+      // 음수는 정상 화면이 보내지 않는다. 비교·잠금 검사를 건너뛰는 우회 값이라 거부한다
+      return false;
+    }
+    if (testSeq == 0 || rawSeq == 0) {
+      return true;
+    }
+    return resolveRawSeqByTestSeq(testSeq) == rawSeq;
+  }
+
+  /** 로데이터 수정 가능 여부 (프로젝트완료면 불가, testSeq·rawSeq 가 서로 다른 로데이터면 불가) */
   public boolean isRawEditable(int testSeq, int rawSeq) {
+    if (!isSameRaw(testSeq, rawSeq)) {
+      return false;
+    }
     int seq = resolveTestSeq(testSeq, rawSeq);
     return !(seq > 0 && rawMapper.selectEditYn(seq) == 0);
   }
 
   /**
    * 프로젝트완료 등으로 로데이터 수정 불가인지 확인. testSeq 우선, 없으면 RAW에 연결된 TEST_SEQ로 조회.
+   * testSeq·rawSeq 가 서로 다른 로데이터를 가리키면 저장하지 않는다.
    */
   public void assertRawEditable(int testSeq, int rawSeq) {
+    if (!isSameRaw(testSeq, rawSeq)) {
+      log.warn("로데이터 저장 거부 - testSeq·rawSeq 불일치 (testSeq={}, rawSeq={}, user={})", testSeq, rawSeq,
+          EgovUserDetailsHelper.getLoginId());
+      throw new IllegalArgumentException(ResponseMessage.CHECK_RAW_MISMATCH);
+    }
     if (!isRawEditable(testSeq, rawSeq)) {
       throw new IllegalArgumentException(ResponseMessage.CHECK_RAW_EDIT);
     }

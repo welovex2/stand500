@@ -773,6 +773,7 @@
 			MEMO = #{item.memo},
 			STATE = #{item.state}
 		WHERE ESD_SUB_SEQ = #{item.esdSubSeq}
+		  AND ESD_SEQ = #{esdSeq}
 		</foreach>
 	</update>
 
@@ -782,6 +783,7 @@
 		SET
 			STATE = #{item.state}
 		WHERE ESD_SUB_SEQ = #{item.esdSubSeq}
+		  AND ESD_SEQ = #{esdSeq}
 		</foreach>
 	</update>
 	
@@ -1090,6 +1092,7 @@
 			MEMO = #{item.memo},
 			STATE = #{item.state}
 		WHERE RS_SUB_SEQ = #{item.rsSubSeq}
+		  AND RS_SEQ = #{rsSeq}
 		</foreach>
 	</update>
 
@@ -1333,6 +1336,7 @@
 			MEMO = #{item.memo},
 			STATE = #{item.state}
 		WHERE EFT_SUB_SEQ = #{item.eftSubSeq}
+		  AND EFT_SEQ = #{eftSeq}
 		</foreach>
 	</update>
 
@@ -1537,6 +1541,7 @@
 			MEMO = #{item.memo},
 			STATE = #{item.state}
 		WHERE SURGE_SUB_SEQ = #{item.surgeSubSeq}
+		  AND SURGE_SEQ = #{surgeSeq}
 		</foreach>
 	</update>
 
@@ -1709,6 +1714,7 @@
 			MEMO = #{item.memo},
 			STATE = #{item.state}
 		WHERE CS_SUB_SEQ = #{item.csSubSeq}
+		  AND CS_SEQ = #{csSeq}
 		</foreach>
 	</update>
 

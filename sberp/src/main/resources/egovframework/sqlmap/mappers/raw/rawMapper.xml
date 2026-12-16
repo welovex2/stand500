@@ -191,6 +191,7 @@
 				ORDR = #{item.ordr},
 				STATE = #{item.state}
 			WHERE SPEC_SEQ = #{item.specSeq}
+			  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 
@@ -200,6 +201,7 @@
 			SET
 				STATE = #{item.state}
 			WHERE SPEC_SEQ = #{item.specSeq}
+			  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 		
@@ -231,6 +233,7 @@
 				TEXT = #{item.text},
 				STATE = #{item.state}
 			WHERE TCHN_SEQ = #{item.tchnSeq}
+			  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 
@@ -240,6 +243,7 @@
 			SET
 				STATE = #{item.state}
 			WHERE TCHN_SEQ = #{item.tchnSeq}
+			  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 		
@@ -280,6 +284,7 @@
 			ORDR = #{item.ordr},
 			STATE = #{item.state}
 		WHERE ASSTN_SEQ = #{item.asstnSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 
@@ -289,6 +294,7 @@
 		SET
 			STATE = #{item.state}
 		WHERE ASSTN_SEQ = #{item.asstnSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 			
@@ -328,7 +334,8 @@
 			MEMO = #{item.memo},
 			ORDR = #{item.ordr},
 			STATE = #{item.state}
-		WHERE SYS_SEQ = #{item.sysSeq}		
+		WHERE SYS_SEQ = #{item.sysSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 
@@ -337,7 +344,8 @@
 		UPDATE RAW_SYS_TB
 		SET
 			STATE = #{item.state}
-		WHERE SYS_SEQ = #{item.sysSeq}		
+		WHERE SYS_SEQ = #{item.sysSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 			
@@ -384,6 +392,7 @@
 			ORDR = #{item.ordr},
 			STATE = #{item.state}
 		WHERE CABLE_SEQ = #{item.cableSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 
@@ -393,6 +402,7 @@
 		SET
 			STATE = #{item.state}
 		WHERE CABLE_SEQ = #{item.cableSeq}
+		  AND RAW_SEQ = #{rawSeq}
 		</foreach>
 	</update>
 	

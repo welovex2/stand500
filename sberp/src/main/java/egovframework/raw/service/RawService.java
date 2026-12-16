@@ -53,6 +53,12 @@ public interface RawService {
   /** 로데이터 기준 수정 가능 여부 (1 가능, 0 잠김). 연결된 시험의 selectEditYn, 시험이 없으면 1 */
   int selectEditYnByRawSeq(int rawSeq);
 
+  /** 요청의 testSeq·rawSeq 가 같은 로데이터인지 (재발행 포함). 둘 중 하나가 0 이면 true */
+  boolean isSameRaw(int testSeq, int rawSeq);
+
+  /** 로데이터 수정 가능 여부. testSeq 우선, 없으면 rawSeq 의 시험. testSeq·rawSeq 가 어긋나면 false */
+  boolean isRawEditable(int testSeq, int rawSeq);
+
   /** TEST_SEQ → 원본 RAW_SEQ (재발행 포함) */
   int selectRawSeqByTestSeq(int testSeq);
 

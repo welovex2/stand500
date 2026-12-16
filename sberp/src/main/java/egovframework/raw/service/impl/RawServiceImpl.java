@@ -466,6 +466,16 @@ public class RawServiceImpl implements RawService {
   }
 
   @Override
+  public boolean isSameRaw(int testSeq, int rawSeq) {
+    return rawSupport.isSameRaw(testSeq, rawSeq);
+  }
+
+  @Override
+  public boolean isRawEditable(int testSeq, int rawSeq) {
+    return rawSupport.isRawEditable(testSeq, rawSeq);
+  }
+
+  @Override
   public int selectRawSeqByTestSeq(int testSeq) {
     if (testSeq == 0) {
       return 0;
