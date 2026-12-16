@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 import org.springframework.ui.ModelMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -137,7 +138,14 @@ public class LoginController {
       // 0. 초기 비밀번호 확인
       String rePass = EgovFileScrty.encryptPassword(resultVO.getId().concat("300"), resultVO.getId());
       if (resultVO.getPassword().equals(rePass)) {
-        
+
+        // 비밀번호 변경 API 가 이 아이디만 바꿀 수 있도록 세션에 남긴다 (요청의 id 는 믿지 않는다)
+        HttpSession session = request.getSession();
+        // 같은 브라우저에 다른 계정이 로그인돼 있으면 변경 API 가 그 계정을 대상으로 잡으므로 로그아웃시킨다
+        session.removeAttribute("LoginVO");
+        session.setAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_ID, resultVO.getId());
+        session.setAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_AT, System.currentTimeMillis());
+
         result = false;
         msg = "CHANGEPW";
         
@@ -155,7 +163,10 @@ public class LoginController {
       }
       
       resultVO.setPassword("");
-      request.getSession().setAttribute("LoginVO", resultVO);
+      HttpSession session = request.getSession();
+      session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_ID);
+      session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_AT);
+      session.setAttribute("LoginVO", resultVO);
       msg = ResponseMessage.LOGIN_SUCCESS;
       result = true;
 

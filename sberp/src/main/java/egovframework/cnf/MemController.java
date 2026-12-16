@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 import javax.validation.ConstraintViolation;
 import javax.validation.Validation;
 import javax.validation.Validator;
@@ -18,8 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.multipart.MultipartFile;
 import egovframework.cmm.service.BasicResponse;
 import egovframework.cmm.service.ComParam;
@@ -211,26 +211,53 @@ public class MemController {
 
   @ApiOperation(value = "비밀번호 변경", notes = "password : 현재비밀번호, newPassword : 신규비밀번호")
   @PostMapping(value = "/updatePassword.do")
-  public BasicResponse updatePassword(@RequestBody LoginVO loginVO) throws Exception {
+  public BasicResponse updatePassword(@RequestBody LoginVO loginVO, HttpServletRequest request)
+      throws Exception {
 
     boolean result = true;
 
-    LoginVO resultVO = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
+    // 이 API 는 로그인 없이 열려 있다(초기 비밀번호 변경용). 그래서 바꿀 아이디는 요청값이 아니라 세션으로 정한다.
+    // 1) 로그인 상태: 로그인한 본인 2) 초기 비밀번호로 로그인 시도(CHANGEPW) 직후: 그 아이디
+    // 예전에는 요청의 id 를 그대로 써서, 로그인 없이 아무 계정의 비밀번호나 바꿀 수 있었다.
+    HttpSession session = request.getSession(false);
+    LoginVO loginUser = session == null ? null : (LoginVO) session.getAttribute("LoginVO");
+    String pendingId = session == null ? null : getPendingPwChangeId(session);
+
+    String targetId;
+    boolean initialChange;
+    if (loginUser != null && !StringUtils.isEmpty(loginUser.getId())) {
+      targetId = loginUser.getId();
+      initialChange = false;
+    } else if (pendingId != null) {
+      targetId = pendingId;
+      initialChange = true;
+    } else {
+      return BasicResponse.builder().result(false).message(ResponseMessage.NO_LOGIN).build();
+    }
+
+    if (!StringUtils.isEmpty(loginVO.getId()) && !targetId.equals(loginVO.getId())) {
+      log.warn("비밀번호 변경 거부 - 세션 아이디와 요청 아이디 불일치 (session={}, request={})", targetId,
+          loginVO.getId());
+      return BasicResponse.builder().result(false).message(ResponseMessage.UNAUTHORIZED).build();
+    }
+    loginVO.setId(targetId);
+
+    // 현재 비밀번호 확인을 건너뛰는 것은 초기 비밀번호 변경일 때만. 로그인 사용자는 현재 비밀번호를 반드시 확인한다.
+    if (!initialChange && StringUtils.isEmpty(loginVO.getPassword())) {
+      return BasicResponse.builder().result(false).message("현재 비밀번호를 입력해 주세요.").build();
+    }
 
     // 비밀번호 정규식 확인
     String msg = EgovStringUtil.checkPassword(loginVO.getNewPassword(), loginVO.getId());
     if ("".contentEquals(msg)) {
 
-      // 세션에서 현재 로그인한 아이디 가져오기
-      if (StringUtils.isEmpty(loginVO.getId()))
-          loginVO.setId(resultVO.getId());
-      
       result = memService.updatePassword(loginVO);
 
-      if (result)
-        RequestContextHolder.getRequestAttributes().removeAttribute("LoginVO",
-            RequestAttributes.SCOPE_SESSION);
-      else
+      if (result) {
+        session.removeAttribute("LoginVO");
+        session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_ID);
+        session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_AT);
+      } else
         msg = ResponseMessage.NOT_FOUND_PASS;
 
     } else {
@@ -240,6 +267,21 @@ public class MemController {
     BasicResponse res = BasicResponse.builder().result(result).message(msg).build();
 
     return res;
+  }
+
+  /** 초기 비밀번호 변경 대기 아이디. 없거나 10분이 지났으면 null (지난 값은 지운다). */
+  private String getPendingPwChangeId(HttpSession session) {
+    Object id = session.getAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_ID);
+    Object at = session.getAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_AT);
+    if (!(id instanceof String) || !(at instanceof Long)) {
+      return null;
+    }
+    if (System.currentTimeMillis() - (Long) at > EgovUserDetailsHelper.PW_CHANGE_TTL_MS) {
+      session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_ID);
+      session.removeAttribute(EgovUserDetailsHelper.SESSION_PW_CHANGE_AT);
+      return null;
+    }
+    return (String) id;
   }
 
   @ApiOperation(value = "부서 리스트", notes = "")

@@ -33,6 +33,18 @@ import lombok.extern.slf4j.Slf4j;
 public class EgovUserDetailsHelper {
 
   /**
+   * 초기 비밀번호로 로그인한 계정의 아이디. 로그인은 막고(CHANGEPW) 비밀번호 변경만 허용할 때 쓴다.
+   * 비밀번호 변경 API 는 로그인 없이 열려 있으므로, 변경 대상 아이디를 요청값이 아니라 이 세션값으로 정한다.
+   */
+  public static final String SESSION_PW_CHANGE_ID = "PW_CHANGE_ID";
+
+  /** {@link #SESSION_PW_CHANGE_ID} 를 저장한 시각(ms). */
+  public static final String SESSION_PW_CHANGE_AT = "PW_CHANGE_AT";
+
+  /** 초기 비밀번호 확인 후 변경까지 허용하는 시간 (10분). */
+  public static final long PW_CHANGE_TTL_MS = 10L * 60 * 1000;
+
+  /**
    * 인증된 사용자객체를 VO형식으로 가져온다.
    * 
    * @return Object - 사용자 ValueObject
