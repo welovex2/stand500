@@ -40,14 +40,7 @@ public class PublicImageAccessFilter implements Filter {
   }
 
   static String extractPath(HttpServletRequest request) {
-    String servletPath = request.getServletPath();
-    if (servletPath != null && !servletPath.isEmpty()) {
-      return servletPath;
-    }
-    String pathInfo = request.getPathInfo();
-    if (pathInfo != null && !pathInfo.isEmpty()) {
-      return pathInfo;
-    }
-    return request.getRequestURI();
+    // 원문 URI 는 쓰지 않는다 (;getImage.do 를 덧붙인 우회 방지) — AuthInterceptor.lookupPath 와 같은 기준
+    return AuthInterceptor.lookupPath(request);
   }
 }

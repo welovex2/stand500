@@ -23,25 +23,29 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         if (Boolean.TRUE.equals(request.getAttribute(PublicImageAccessFilter.ATTR_PUBLIC_IMAGE))) {
             return true;
         }
-        String servletPath = request.getServletPath();
-        if (servletPath != null && !servletPath.isEmpty()) {
-            if (isPublicImagePath(servletPath)) {
-                return true;
-            }
-        }
-        String uri = request.getRequestURI();
-        return uri != null && isPublicImagePath(uri);
+        return isPublicImagePath(lookupPath(request));
     }
 
+    /**
+     * 공개 이미지 경로인지. dispatcher-servlet.xml 의 exclude-mapping 과 같은 범위만 허용한다.
+     * <p>
+     * 반드시 servletPath(;파라미터가 제거된 경로)를 넘겨야 한다. 예전에는 원문 URI 도 보고 endsWith("getImage.do") 로
+     * 판정해서 {@code /sys/stb/list.do;getImage.do} 처럼 끝에 붙이면 로그인 없이 아무 API 나 호출할 수 있었다.
+     */
     public static boolean isPublicImagePath(String path) {
         if (path == null || path.isEmpty()) {
             return false;
         }
-        if (path.contains("/file/getImage.do") || path.contains("/file/reportImage.do")
-            || path.endsWith("getImage.do") || path.endsWith("reportImage.do")) {
-            return true;
-        }
-        return path.contains("/report/common/");
+        return path.endsWith("/file/getImage.do") || path.endsWith("/file/reportImage.do")
+            || path.contains("/report/common/");
+    }
+
+    /** 컨텍스트 경로를 뺀, 컨트롤러 매핑 기준 경로 (예: /sbk/list.do) */
+    static String lookupPath(HttpServletRequest request) {
+        String servletPath = request.getServletPath();
+        String pathInfo = request.getPathInfo();
+        String path = (servletPath == null ? "" : servletPath) + (pathInfo == null ? "" : pathInfo);
+        return path;
     }
 
     /**
