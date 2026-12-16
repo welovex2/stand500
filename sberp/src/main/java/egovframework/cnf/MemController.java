@@ -126,6 +126,9 @@ public class MemController {
     // 기본 패스워드 설정
     req.setPassword(EgovFileScrty.encryptPassword(req.getId().concat("300"), req.getId()));
 
+    // 이메일은 @ 앞부분(아이디)만 저장한다. 도메인(@standardbank.co.kr)은 고정.
+    req.setEmail(toEmailLocalPart(req.getEmail(), req.getId()));
+
     ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
     Validator validator = validatorFactory.getValidator();
 
@@ -381,4 +384,19 @@ public class MemController {
     return res;
   }
 
+
+  /**
+   * 이메일 입력값을 @ 앞부분만 남긴다. 전체 주소가 와도 @ 뒤는 버리고, 비어 있으면 로그인 아이디를 쓴다(기존에는 아이디 = 이메일).
+   */
+  private static String toEmailLocalPart(String email, String id) {
+    String local = email == null ? "" : email.trim();
+    int at = local.indexOf('@');
+    if (at >= 0) {
+      local = local.substring(0, at).trim();
+    }
+    if (local.isEmpty()) {
+      local = id == null ? null : id.trim();
+    }
+    return local;
+  }
 }

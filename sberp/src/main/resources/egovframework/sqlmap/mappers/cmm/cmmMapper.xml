@@ -226,7 +226,7 @@
 			ID
 			, MEM_NAME
 			, PHONE
-			, CONCAT(EMAIL, '@standardbank.co.kr') EMAIL
+			, CONCAT(IFNULL(NULLIF(EMAIL, ''), ID), '@standardbank.co.kr') EMAIL
 		FROM MEMBER_TB
 		WHERE 1=1
 		AND STATE != 'D'
@@ -240,7 +240,7 @@
 			ID
 			, MEM_NAME
 			, PHONE
-			, CONCAT(EMAIL, '@standardbank.co.kr') EMAIL
+			, CONCAT(IFNULL(NULLIF(EMAIL, ''), ID), '@standardbank.co.kr') EMAIL
 		FROM MEMBER_TB
 		WHERE 1=1
 		AND STATE != 'D'

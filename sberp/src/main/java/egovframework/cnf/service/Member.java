@@ -3,6 +3,7 @@ package egovframework.cnf.service;
 import java.time.LocalDateTime;
 import javax.persistence.Column;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
@@ -82,8 +83,9 @@ public class Member {
   private int secretYn;
   
   
-  @ApiModelProperty(value = "email ", example = "")
+  @ApiModelProperty(value = "이메일 아이디 (@ 앞부분만. 도메인 @standardbank.co.kr 은 고정)", example = "hong")
   @Column
+  @Pattern(regexp = "^[A-Za-z0-9._%+-]{1,64}$", message = "이메일 아이디는 영문, 숫자, . _ % + - 만 사용할 수 있습니다.")
   private String email;
   
   
