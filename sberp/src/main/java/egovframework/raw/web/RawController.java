@@ -539,6 +539,9 @@ public class RawController {
             result = rawService.insert(req);
           else
             result = rawService.update(req);
+          if (result) {
+            rawService.logSharedLockedEdit(req.getTestSeq(), req.getRawSeq());
+          }
 
         } catch (Exception e) {
           msg = e.getMessage();
@@ -2339,6 +2342,7 @@ public class RawController {
         }
 
         rawService.insertImg(req);
+        rawService.logSharedLockedEdit(req.getTestSeq(), req.getRawSeq());
 
         // 파일삭제 - 해당없음 리스트용도
         FileVO delFile = null;

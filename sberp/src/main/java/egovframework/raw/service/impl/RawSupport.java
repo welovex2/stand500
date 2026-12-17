@@ -171,6 +171,28 @@ public class RawSupport {
     if (!isRawEditable(testSeq, rawSeq)) {
       throw new IllegalArgumentException(ResponseMessage.CHECK_RAW_EDIT);
     }
+    logSharedLockedEdit(testSeq, rawSeq);
+  }
+
+  /**
+   * 잠금은 시험별(TEST_TB.RAW_EDIT_YN)이라, 재발행은 로데이터를 원본과 같이 쓰면서도 따로 열려 있을 수 있다.
+   * 열린 시험으로 저장해 잠긴 다른 시험(원본 또는 재발행)의 로데이터가 바뀌면 감사 로그만 남긴다(저장은 막지 않는다, 2026-12-17 결정).
+   * 저장 검사를 통과한 뒤에 부른다. 로그 조회가 실패해도 저장은 계속한다.
+   */
+  public void logSharedLockedEdit(int testSeq, int rawSeq) {
+    if (testSeq < 0 || rawSeq <= 0) {
+      return;
+    }
+    try {
+      int seq = resolveTestSeq(testSeq, rawSeq);
+      List<Integer> locked = rawMapper.selectLockedSharedTestSeqs(rawSeq, seq);
+      if (locked != null && !locked.isEmpty()) {
+        log.warn("잠긴 시험의 공유 로데이터 저장 - testSeq={}, rawSeq={}, 잠긴 시험={}, user={}", seq, rawSeq, locked,
+            EgovUserDetailsHelper.getLoginId());
+      }
+    } catch (RuntimeException e) {
+      log.warn("공유 로데이터 감사 로그 조회 실패 - testSeq={}, rawSeq={}: {}", testSeq, rawSeq, e.toString());
+    }
   }
 
   /**

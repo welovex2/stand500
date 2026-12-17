@@ -59,6 +59,9 @@ public interface RawService {
   /** 로데이터 수정 가능 여부. testSeq 우선, 없으면 rawSeq 의 시험. testSeq·rawSeq 가 어긋나면 false */
   boolean isRawEditable(int testSeq, int rawSeq);
 
+  /** 저장 검사 통과 후, 잠긴 다른 시험(원본·재발행)과 같이 쓰는 로데이터면 감사 로그만 남긴다 */
+  void logSharedLockedEdit(int testSeq, int rawSeq);
+
   /** TEST_SEQ → 원본 RAW_SEQ (재발행 포함) */
   int selectRawSeqByTestSeq(int testSeq);
 

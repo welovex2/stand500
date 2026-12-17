@@ -1250,6 +1250,18 @@
 		WHERE TEST_TB.TEST_SEQ = #{testSeq}
 	</select>
 
+	<!-- 로데이터를 같이 쓰는 시험(원본·재발행) 중 testSeq 를 뺀, 잠긴(RAW_EDIT_YN = 0) 시험 번호. 감사 로그용 -->
+	<select id="selectLockedSharedTestSeqs" resultType="int">
+		SELECT t.TEST_SEQ
+		FROM RAW_TB r
+			INNER JOIN TEST_TB o ON o.TEST_SEQ = r.TEST_SEQ
+			INNER JOIN TEST_TB t ON t.TEST_SEQ = o.TEST_SEQ
+				OR t.TEST_ITEM_SEQ IN (SELECT ti.TEST_ITEM_SEQ FROM TEST_ITEM_TB ti WHERE ti.ORG_TEST_ITEM_SEQ = o.TEST_ITEM_SEQ)
+		WHERE r.RAW_SEQ = #{rawSeq}
+			AND t.TEST_SEQ &lt;&gt; #{testSeq}
+			AND t.RAW_EDIT_YN = 0
+	</select>
+
 	<!-- 로데이터 시험시작일·시험종료일 (성적서 발급일 검증용) -->
 	<select id="selectTestDtByRawSeq" parameterType="int" resultType="egovframework.raw.service.RawEnvDtRange">
 		SELECT DATE(TEST_S_DT) AS startDt,

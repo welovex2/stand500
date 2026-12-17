@@ -74,6 +74,9 @@ public interface RawMapper {
   /** RAW_SEQ → 원본 TEST_SEQ (testSeq 미전달 시 editYn 조회용) */
   int selectTestSeqByRawSeq(@Param("rawSeq") int rawSeq);
 
+  /** 로데이터를 같이 쓰는 시험(원본·재발행) 중 testSeq 를 뺀 잠긴 시험 번호 (감사 로그용) */
+  List<Integer> selectLockedSharedTestSeqs(@Param("rawSeq") int rawSeq, @Param("testSeq") int testSeq);
+
   /** TEST_SEQ → 원본 RAW_SEQ (재발행 포함, 기본정보 detail 조인과 동일). 로데이터 없으면 0, 시험이 없으면 null */
   Integer selectRawSeqByTestSeq(@Param("testSeq") int testSeq);
 

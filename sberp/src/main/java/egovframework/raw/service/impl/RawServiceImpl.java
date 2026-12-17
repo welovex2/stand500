@@ -476,6 +476,11 @@ public class RawServiceImpl implements RawService {
   }
 
   @Override
+  public void logSharedLockedEdit(int testSeq, int rawSeq) {
+    rawSupport.logSharedLockedEdit(testSeq, rawSeq);
+  }
+
+  @Override
   public int selectRawSeqByTestSeq(int testSeq) {
     if (testSeq == 0) {
       return 0;
