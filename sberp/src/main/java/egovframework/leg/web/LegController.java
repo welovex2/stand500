@@ -111,7 +111,8 @@ public class LegController {
     if (isAuthenticated) {
 
       // 페이징
-      param.setPageUnit(10000);
+      // 엑셀은 화면 상한(1000)을 넘어 내려받는다 (ComPaging.MAX_PAGE_UNIT)
+      param.exportPageUnit(10000);
       param.setPageSize(propertyService.getInt("pageSize"));
   
       PagingVO pagingVO = new PagingVO();

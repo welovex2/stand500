@@ -133,6 +133,9 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
 //            log.info("username={}, age={}", data.getUsername(), data.getAge());
 //            return true;
             if (loginVO != null && loginVO.getId() != null) {
+                // 대량·고빈도 조회 경고 로그 (차단 안 함). POST 본문을 먼저 읽지 않도록 GET 의 pageUnit 만 본다
+                BulkReadMonitor.record(loginVO.getId(), request.getMethod(), lookupPath(request),
+                        "GET".equals(request.getMethod()) ? request.getParameter("pageUnit") : null);
                 return checkMenuPermission(request, response, loginVO);
             } else {
             	log.warn("{} {} - {}", request.getMethod(), request.getRequestURI(),
