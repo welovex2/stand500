@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
+import egovframework.cmm.filter.ApiLogInterceptor;
 import egovframework.cmm.service.BasicResponse;
 import egovframework.cmm.service.EgovLoginService;
 import egovframework.cmm.service.LoginVO;
@@ -189,6 +190,12 @@ public class LoginController {
       }
 
       result = false;
+
+      // 요청 기록(TB_API_LOG)에 실패 이유와 시도한 아이디를 남긴다 (비밀번호 대입 시도 감시)
+      request.setAttribute(ApiLogInterceptor.ATTR_LOGIN_ID, loginVO.getId());
+      request.setAttribute(ApiLogInterceptor.ATTR_SEC_FLAG, failVO == null ? ApiLogInterceptor.SEC_LOGIN_NO_USER
+          : ResponseMessage.LOGIN_LOCK.equals(msg) ? ApiLogInterceptor.SEC_LOGIN_LOCKED
+          : ApiLogInterceptor.SEC_LOGIN_FAIL);
     }
 
     BasicResponse res = BasicResponse.builder().result(result).message(msg).build();

@@ -66,6 +66,10 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
         boolean block = d == MenuPermission.Decision.DENY_WRITE ? ENFORCE_WRITE : ENFORCE_READ;
         log.warn("권한 거부({}) {} {} {} - user={}, auth={}", block ? "차단" : "감시", d, request.getMethod(),
                 path, loginVO.getId(), loginVO.getAuthCode());
+        boolean write = d == MenuPermission.Decision.DENY_WRITE;
+        request.setAttribute(ApiLogInterceptor.ATTR_SEC_FLAG, block
+                ? (write ? ApiLogInterceptor.SEC_BLOCK_WRITE : ApiLogInterceptor.SEC_BLOCK_READ)
+                : (write ? ApiLogInterceptor.SEC_WARN_WRITE : ApiLogInterceptor.SEC_WARN_READ));
         if (!block) {
             return true;
         }
@@ -140,12 +144,14 @@ public class AuthInterceptor extends HandlerInterceptorAdapter {
             } else {
             	log.warn("{} {} - {}", request.getMethod(), request.getRequestURI(),
             			ResponseMessage.NO_LOGIN);
+            	request.setAttribute(ApiLogInterceptor.ATTR_SEC_FLAG, ApiLogInterceptor.SEC_NO_LOGIN);
             	response.setContentType("application/json");
             	response.setCharacterEncoding("UTF-8");
             	response.getWriter().write("{\"result\":false,\"data\":null,\"message\":\"".concat(ResponseMessage.NO_LOGIN).concat("\"}"));
             	return false;
             }
         } catch (Exception e) {
+            request.setAttribute(ApiLogInterceptor.ATTR_SEC_FLAG, ApiLogInterceptor.SEC_SESSION_ERROR);
             ModelAndView modelAndView = new ModelAndView("forward:/loginView.do");
             modelAndView.addObject("message", "세션이 만료되어 로그아웃 되었습니다. 다시 로그인 해주세요.");
             throw new ModelAndViewDefiningException(modelAndView);
