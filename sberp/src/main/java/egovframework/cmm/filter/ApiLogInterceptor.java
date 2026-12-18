@@ -96,6 +96,11 @@ public class ApiLogInterceptor extends HandlerInterceptorAdapter {
         status = 500;
       }
 
+      String secFlag = (String) request.getAttribute(ATTR_SEC_FLAG);
+      if (skipCommon(appPath(request), secFlag, status)) {
+        return;
+      }
+
       ApiLogVO logVO = new ApiLogVO();
       logVO.setUserId(userId);
       logVO.setRequestUri(cut(request.getRequestURI(), MAX_URI));
@@ -104,7 +109,7 @@ public class ApiLogInterceptor extends HandlerInterceptorAdapter {
           request.getHeader("X-Forwarded-For")));
       logVO.setReqDate(new Timestamp(start));
       logVO.setStatus(status);
-      logVO.setSecFlag((String) request.getAttribute(ATTR_SEC_FLAG));
+      logVO.setSecFlag(secFlag);
       logVO.setElapsedMs((int) Math.min(Integer.MAX_VALUE, Math.max(0, now - start)));
       logVO.setQueryStr(cut(maskQuery(request.getQueryString()), MAX_QUERY));
       logVO.setUserAgent(cut(request.getHeader("User-Agent"), MAX_AGENT));
@@ -113,6 +118,25 @@ public class ApiLogInterceptor extends HandlerInterceptorAdapter {
       // 기록 실패가 실제 서비스에 영향을 주지 않게 한다
       log.warn("API 요청 기록 저장 실패: {}", e.getMessage());
     }
+  }
+
+  /**
+   * 공통 조회(공통 코드·로그인 정보·부서 목록 등 {@link BulkReadMonitor#COMMON_PATHS})는 기록하지 않는다 (2026-12-18).
+   * 화면이 열릴 때마다 불려 기록의 약 3/4 을 차지했고(7월 운영 100만 건 중 74만 건), 보안 감시에서도 빼고 센다.
+   * 단 로그인·권한 검사에 걸렸거나(secFlag) 오류로 끝난 요청은 남긴다 — 감시에 빈틈을 만들지 않으려고.
+   */
+  static boolean skipCommon(String path, String secFlag, int status) {
+    return path != null && BulkReadMonitor.COMMON_PATHS.contains(path) && secFlag == null && status < 400;
+  }
+
+  /** 컨텍스트 경로(/api)를 뺀 요청 경로. BulkReadMonitor.COMMON_PATHS 와 같은 형태 */
+  static String appPath(HttpServletRequest request) {
+    String uri = request.getRequestURI();
+    String ctx = request.getContextPath();
+    if (uri == null) {
+      return null;
+    }
+    return ctx != null && !ctx.isEmpty() && uri.startsWith(ctx) ? uri.substring(ctx.length()) : uri;
   }
 
   /**

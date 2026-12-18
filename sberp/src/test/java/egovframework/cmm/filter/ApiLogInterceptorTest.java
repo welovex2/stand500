@@ -35,6 +35,22 @@ public class ApiLogInterceptorTest {
   }
 
   @Test
+  public void 공통_조회는_기록하지_않는다() {
+    assertTrue(ApiLogInterceptor.skipCommon("/cmm/comcode/list.do", null, 200));
+    assertTrue(ApiLogInterceptor.skipCommon("/user/login/info.do", null, 200));
+    // 업무 API 는 남긴다
+    assertFalse(ApiLogInterceptor.skipCommon("/tst/list.do", null, 200));
+    assertFalse(ApiLogInterceptor.skipCommon(null, null, 200));
+  }
+
+  @Test
+  public void 공통_조회라도_막혔거나_오류면_기록한다() {
+    assertFalse(ApiLogInterceptor.skipCommon("/cmm/comcode/list.do", ApiLogInterceptor.SEC_NO_LOGIN, 200));
+    assertFalse(ApiLogInterceptor.skipCommon("/cmm/comcode/list.do", ApiLogInterceptor.SEC_WARN_READ, 200));
+    assertFalse(ApiLogInterceptor.skipCommon("/cmm/comcode/list.do", null, 500));
+  }
+
+  @Test
   public void 내부_주소_판정() {
     assertTrue(ApiLogInterceptor.isInternal("127.0.0.1"));
     assertTrue(ApiLogInterceptor.isInternal("10.1.2.3"));
