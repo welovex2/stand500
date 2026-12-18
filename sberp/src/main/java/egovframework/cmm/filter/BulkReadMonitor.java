@@ -20,8 +20,27 @@ final class BulkReadMonitor {
   /** 이 건수를 넘게 한 번에 요청하면 기록 (화면 기본 20, 선택 최대 1000) */
   static final int LARGE_PAGE_UNIT = 200;
 
-  /** 사용자별 분당 요청 수 기준 */
+  /** 사용자별 분당 요청 수 기준 (공통 조회는 세지 않는다) */
   static final int RATE_PER_MIN = 120;
+
+  /**
+   * 화면이 열릴 때마다 불리는 공통 조회(참조 데이터). 요청량을 셀 때 뺀다.
+   * 7월 운영 기록에서 정상 사용자 44명이 이것들 때문에 1분 120회를 넘었고, 빼면 2명(한 API 반복 호출)만 남았다.
+   * his-svc app/sec.py 의 COMMON_PATHS 와 같은 목록이어야 한다 (거기는 앞에 /api 가 붙는다).
+   */
+  static final java.util.Set<String> COMMON_PATHS = java.util.Collections.unmodifiableSet(
+      new java.util.HashSet<String>(java.util.Arrays.asList(
+          "/cmm/comcode/list.do",
+          "/user/login/info.do",
+          "/tst/crtfcList.do",
+          "/tst/stndrList.do",
+          "/cmm/mng/list.do",
+          "/cmm/mem/list.do",
+          "/cmm/test/deptList.do",
+          "/cmm/test/deptMemList.do",
+          "/cmm/test/revMemList.do",
+          "/cnf/mem/dept/list.do",
+          "/cnf/mem/pos/list.do")));
 
   private static final ConcurrentHashMap<String, Window> WINDOWS = new ConcurrentHashMap<String, Window>();
 
@@ -49,6 +68,10 @@ final class BulkReadMonitor {
     int pageUnit = parsePageUnit(pageUnitParam);
     if (pageUnit > LARGE_PAGE_UNIT) {
       log.warn("대량 조회 {} {} pageUnit={} - user={}", method, path, pageUnit, userId);
+    }
+
+    if (path != null && COMMON_PATHS.contains(path)) {
+      return false;
     }
 
     final long minute = nowMillis / 60000L;
