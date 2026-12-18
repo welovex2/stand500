@@ -17,6 +17,9 @@ GRANT SELECT (ID, MEM_NAME) ON erp.MEMBER_TB TO 'his_ro'@'%';
 -- 트리거 반영(RAW_DONE_EDIT_TB 생성) 후
 GRANT SELECT ON erp.RAW_DONE_EDIT_TB TO 'his_ro'@'%';
 
+-- 보안 감시 화면(/his/sec/, 2026-12-18): ERP 요청 기록
+GRANT SELECT ON erp.TB_API_LOG TO 'his_ro'@'%';
+
 FLUSH PRIVILEGES;
 
 -- 확인

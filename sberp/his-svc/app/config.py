@@ -11,6 +11,10 @@ class Settings(BaseSettings):
 
     page_size: int = 50
 
+    # 보안 감시(/sec) 는 nginx /his/sec/ 에서만 들어오게 한다. nginx 가 그 location 에서만
+    # X-His-Area: sec 를 붙이고 /his/ 에서는 지운다. 로컬 실행 때만 false 로 끈다 (SEC_REQUIRE_AREA=false)
+    sec_require_area: bool = True
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
