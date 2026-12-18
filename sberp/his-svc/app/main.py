@@ -143,11 +143,10 @@ def sec_users(
     date_from: Optional[date] = Query(None, alias="from"),
     date_to: Optional[date] = Query(None, alias="to"),
     mem: str = "",
-    common: bool = False,
 ) -> dict:
     f, t = _sec_range(date_from, date_to)
     return {"from": f.isoformat(), "to": t.isoformat(), "ratePerMin": sec.RATE_PER_MIN,
-            "common": common, "rows": sec.fetch_users(f, t, mem, common)}
+            "rows": sec.fetch_users(f, t, mem)}
 
 
 @sec_router.get("/api/user")
@@ -155,12 +154,10 @@ def sec_user(
     user: str,
     date_from: Optional[date] = Query(None, alias="from"),
     date_to: Optional[date] = Query(None, alias="to"),
-    common: bool = False,
 ) -> dict:
     f, t = _sec_range(date_from, date_to)
-    out = sec.fetch_user(_user_id(user), f, t, common)
-    out.update({"from": f.isoformat(), "to": t.isoformat(), "ratePerMin": sec.RATE_PER_MIN,
-                "common": common})
+    out = sec.fetch_user(_user_id(user), f, t)
+    out.update({"from": f.isoformat(), "to": t.isoformat(), "ratePerMin": sec.RATE_PER_MIN})
     return out
 
 

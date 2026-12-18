@@ -47,8 +47,9 @@ API (`/his/` 아래):
 ERP 요청 기록(`TB_API_LOG`, ERP `ApiLogInterceptor` 가 모든 `.do` 요청마다 남김)으로 사용자별 요청량을 본다. 확장 프로그램·자동화 도구로 목록·상세를 한꺼번에 가져가는 것, 화면의 반복 호출 버그를 찾는 용도다.
 
 - **1분 최대**가 120회(ERP `BulkReadMonitor.RATE_PER_MIN` 과 같은 기준)를 넘으면 `⚠ 기준 초과`로 표시한다.
-- **공통 조회는 기본으로 빼고 센다.** 공통 코드·로그인 정보·부서 목록처럼 화면이 열릴 때마다 불리는 조회다(`sec.COMMON_PATHS`). 7월 운영 기록에서 이것 때문에 정상 사용자 44명이 120회를 넘었고, 빼면 2명(한 API를 반복 호출)만 남았다. 화면의 `공통 조회 포함`으로 넣어 볼 수 있다.
+- **공통 조회는 기본으로 빼고 센다.** 공통 코드·로그인 정보·부서 목록처럼 화면이 열릴 때마다 불리는 조회다(`sec.COMMON_PATHS`). 7월 운영 기록에서 이것 때문에 정상 사용자 44명이 120회를 넘었고, 빼면 2명(한 API를 반복 호출)만 남았다. 화면·API 에 넣어 보는 옵션은 없다(2026-12-18 제거).
   - 목록은 ERP `BulkReadMonitor.COMMON_PATHS` 와 같아야 한다. ERP 단위 테스트(`BulkReadMonitorTest`)가 두 목록을 비교한다.
+  - **새 ERP 배포 이후로는 공통 조회가 `TB_API_LOG` 에 아예 남지 않는다** (`ApiLogInterceptor.skipCommon`, 기록량 약 3/4 감소). 단 로그인·권한 검사에 걸렸거나 오류(400 이상)로 끝난 공통 조회는 남는다. his-svc 는 배포 이전 기록에 섞인 공통 조회를 늘 빼고 센다. 1분 원문에서만 (공통)으로 흐리게 보인다.
 - 사용자를 누르면 일별 요청 수, 요청이 몰린 분(상위 30), 많이 부른 API(숫자가 든 경로 구간은 `{id}`로 묶고 서로 다른 대상 수를 셈), 접속 IP. 분을 누르면 그 1분의 요청 원문(최대 1,000건, 공통 조회는 흐리게).
 - `TB_API_LOG.REQ_DATE` 에 인덱스가 없고 행이 많아(개발 DB 960만 행, 날짜 조건 전체 스캔 3초) 기간의 시작·끝 `LOG_SEQ` 를 PK 이진 탐색으로 찾아 PK 범위로 읽는다. DDL 없이 7일 0.2초, 요청이 많던 한 달(8월) 4초.
 - **ERP 기록 보강 (2026-12-18)**: ERP `ApiLogInterceptor` 가 `AuthInterceptor` 보다 앞에서 돌고 요청이 끝난 뒤 기록한다. `TB_API_LOG` 에 `STATUS`·`SEC_FLAG`·`ELAPSED_MS`·`QUERY_STR`·`USER_AGENT` 열이 생겼다 ([sql/tb_api_log_columns.sql](sql/tb_api_log_columns.sql), **ERP war 보다 먼저 반영**).
@@ -65,8 +66,8 @@ API (`/his/sec/` 아래, 기간은 최대 31일, 기본 최근 7일):
 
 | 경로 | 파라미터 |
 |---|---|
-| `GET api/users` | `from`, `to`, `mem`(아이디 또는 이름 일부), `common`(`true` 면 공통 조회 포함) |
-| `GET api/user` | `user`(아이디), `from`, `to`, `common` |
+| `GET api/users` | `from`, `to`, `mem`(아이디 또는 이름 일부) |
+| `GET api/user` | `user`(아이디), `from`, `to` |
 | `GET api/minute` | `user`, `at`(`yyyy-mm-dd HH:MM`) |
 | `GET api/events` | `from`, `to` — 보안 이벤트 (`available=false` 면 열 추가 전) |
 

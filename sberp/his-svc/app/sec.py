@@ -124,14 +124,13 @@ def _day_bounds(date_from: date, date_to: date) -> Tuple[datetime, datetime]:
         datetime.combine(date_to + timedelta(days=1), datetime.min.time())
 
 
-def fetch_users(date_from: date, date_to: date, mem: str, include_common: bool = False,
-                limit: int = 200) -> List[Dict]:
+def fetch_users(date_from: date, date_to: date, mem: str, limit: int = 200) -> List[Dict]:
     """사용자별 총 요청 수, 활동 분 수, 1분 최대 요청 수와 그 시각, 기준 초과 분 수, API 종류 수, IP 수"""
     start, end = _day_bounds(date_from, date_to)
     with connect() as conn, conn.cursor() as cur:
         lo, hi = seq_range(cur, start, end)
-        cond = "LOG_SEQ >= %s AND LOG_SEQ < %s AND REQ_DATE >= %s AND REQ_DATE < %s"
-        cond += "" if include_common else _COMMON_SQL
+        # 공통 조회는 늘 빼고 센다. ERP 배포(2026-12) 뒤로는 기록 자체에 없고, 그 전 기록에만 섞여 있다
+        cond = "LOG_SEQ >= %s AND LOG_SEQ < %s AND REQ_DATE >= %s AND REQ_DATE < %s" + _COMMON_SQL
         args = [lo, hi, start, end]
 
         cur.execute(
@@ -216,13 +215,12 @@ def fetch_users(date_from: date, date_to: date, mem: str, include_common: bool =
     return out[:limit]
 
 
-def fetch_user(user_id: str, date_from: date, date_to: date, include_common: bool = False) -> Dict:
+def fetch_user(user_id: str, date_from: date, date_to: date) -> Dict:
     """한 사용자: 일별 요청 수, 요청이 몰린 분, 많이 부른 API(경로 묶음), 접속 IP"""
     start, end = _day_bounds(date_from, date_to)
     with connect() as conn, conn.cursor() as cur:
         lo, hi = seq_range(cur, start, end)
-        cond = "LOG_SEQ >= %s AND LOG_SEQ < %s AND REQ_DATE >= %s AND REQ_DATE < %s AND USER_ID = %s"
-        cond += "" if include_common else _COMMON_SQL
+        cond = "LOG_SEQ >= %s AND LOG_SEQ < %s AND REQ_DATE >= %s AND REQ_DATE < %s AND USER_ID = %s" + _COMMON_SQL
         args = [lo, hi, start, end, user_id]
 
         cur.execute(f"SELECT DATE(REQ_DATE) AS d, COUNT(*) AS cnt FROM TB_API_LOG WHERE {cond}"
