@@ -88,6 +88,8 @@
 			RAW_SEQ,
 			MACHINE_SEQ,
 			REFORM_DT,
+			REFORM_PERIOD_CD,
+			CAL_TGT,
 			USE_YN
 		)
 		VALUES
@@ -96,6 +98,8 @@
 			#{rawSeq},
 			#{item.machineSeq},
 			(SELECT REFORM_DT FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
+			(SELECT NULLIF(REFORM_PERIOD, '') FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
+			(SELECT NULLIF(CAL_TGT, '') FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
 			#{item.useYn}
 		)
 		ON DUPLICATE KEY UPDATE
@@ -111,6 +115,8 @@
 			RAW_SEQ,
 			MACHINE_SEQ,
 			REFORM_DT,
+			REFORM_PERIOD_CD,
+			CAL_TGT,
 			USE_YN
 		)
 		VALUES
@@ -119,6 +125,8 @@
 			#{rawSeq},
 			#{item.machineSeq},
 			(SELECT REFORM_DT FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
+			(SELECT NULLIF(REFORM_PERIOD, '') FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
+			(SELECT NULLIF(CAL_TGT, '') FROM MACHINE_TB WHERE MACHINE_SEQ = #{item.machineSeq} LIMIT 1),
 			#{item.useYn}
 		)
 		ON DUPLICATE KEY UPDATE
@@ -153,7 +161,7 @@
 		    MNFCT_CMPNY,
 		    MNFCT_SERIAL,
 		    IFNULL (DATE_FORMAT(RAW_MAC_TB.REFORM_DT, '%Y-%m-%d'), '-') reformDtStr,
-		    IFNULL (FN_CODE_NAME(REFORM_PERIOD, 'MY'), '-') REFORM_PERIOD,
+		    IFNULL (FN_CODE_NAME(RAW_MAC_TB.REFORM_PERIOD_CD, 'MY'), '-') REFORM_PERIOD,
 		    USE_YN
 		FROM
 		    RAW_MAC_TB
