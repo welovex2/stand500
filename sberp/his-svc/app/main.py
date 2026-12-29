@@ -172,6 +172,17 @@ def sec_events(
     return out
 
 
+@sec_router.get("/api/blocked")
+def sec_blocked(
+    date_from: Optional[date] = Query(None, alias="from"),
+    date_to: Optional[date] = Query(None, alias="to"),
+) -> dict:
+    f, t = _sec_range(date_from, date_to)
+    out = sec.fetch_blocked(f, t)
+    out.update({"from": f.isoformat(), "to": t.isoformat()})
+    return out
+
+
 @sec_router.get("/api/minute")
 def sec_minute(user: str, at: str) -> dict:
     try:

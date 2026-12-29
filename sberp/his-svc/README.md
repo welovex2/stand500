@@ -58,6 +58,9 @@ ERP 요청 기록(`TB_API_LOG`, ERP `ApiLogInterceptor` 가 모든 `.do` 요청�
   - 화면: 맨 위 **보안 이벤트**(종류·사용자·IP 묶음), 사용자 목록의 `막힘`·`로그인 실패`·`권한 감시`·`오류`·`도구 UA` 열, 상세의 `보안 표시`·`브라우저·도구(User-Agent)`, 1분 원문의 응답 코드·처리 시간·쿼리스트링·User-Agent.
   - 열이 아직 없는 DB 에서는 새 지표를 `-` 로 두고 예전처럼 동작한다 (`sec.has_new_columns`).
   - `도구 UA`: User-Agent 가 비었거나 python·curl·headless·selenium·playwright·bot 등을 포함한 요청 수 (`sec.TOOL_AGENT_RE`). 꾸밀 수 있는 값이라 참고용이다.
+- **페이지 넘김 제한**: nginx 가 목록 2페이지 이후 요청을 IP당 1분 21번 넘게 받으면 3초에 1번만 통과시키고 나머지는 429 로 돌려보낸다 ([docs/docker/nginx](../docs/docker/nginx/README.md)). 막힌 요청은 ERP 까지 가지 않아 `TB_API_LOG` 에 없으므로, nginx 가 429 만 따로 쓰는 파일(`SEC_LIMIT_LOG`, 기본 `/nginx-limit/paging-429.log`)을 읽어 날짜·IP·경로별로 묶는다.
+  - **사용자**: 막힌 시간 앞뒤 1분 동안 `TB_API_LOG` 에서 같은 경로를 부른 사용자를 찾는다. `REMOTE_IP` 가 실제 IP 인 기록(ERP 기록 보강 후)은 IP 까지 맞춰 확정하고, 아니면 같은 시각·같은 경로를 20건 넘게 부른 사용자를 `추정`으로 보인다(막히기 전 20페이지는 통과하므로).
+  - 파일이 없으면 표에 '연결되어 있지 않습니다'로 나온다. 파일은 저절로 비워지지 않는다. 커지면 운영 서버에서 `sudo truncate -s 0 /mnt/tc/nginx/limit-log/paging-429.log`.
 
 **접근**: 로데이터 이력과 보는 사람이 달라 nginx 에서 `/his/sec/` 를 따로 인증한다(`his-sec.htpasswd`, 사내 IP 제한 권장).
 his-svc 는 nginx 가 그 location 에서만 붙이는 `X-His-Area: sec` 헤더가 있어야 `/sec` 를 연다. `/his/` location 은 이 헤더를 지우므로 `/his/` 비밀번호로는 보안 감시를 열 수 없다(헤더 없으면 404).
@@ -70,6 +73,7 @@ API (`/his/sec/` 아래, 기간은 최대 31일, 기본 최근 7일):
 | `GET api/user` | `user`(아이디), `from`, `to` |
 | `GET api/minute` | `user`, `at`(`yyyy-mm-dd HH:MM`) |
 | `GET api/events` | `from`, `to` — 보안 이벤트 (`available=false` 면 열 추가 전) |
+| `GET api/blocked` | `from`, `to` — 페이지 넘김 제한에 걸린 요청 (`available=false` 면 기록 파일 없음) |
 
 ## 운영 반영
 
@@ -167,6 +171,18 @@ except Exception as e: print(e)"
 2. `docker compose stop his-svc && docker compose rm -f his-svc`, compose·`.env` 에서 블록 삭제
 3. DB 계정: `DROP USER 'his_ro'@'%';`
 
+## 페이지 넘김 제한 기록 연결 (운영 서버)
+
+nginx 설정 자체(제한·429 기록 줄)는 [docs/docker/nginx](../docs/docker/nginx/README.md) 의 공통 파일로 올린다. 여기서는 막힌 요청 기록 폴더를 nginx·his-svc 에 붙이는 일만 다룬다.
+nginx 의 `conf.d` 는 읽기 전용으로 붙어 있어(`rw=false`) 그 안에는 기록을 쓸 수 없다. 기록 전용 폴더 `/mnt/tc/nginx/limit-log` 를 nginx(쓰기)와 his-svc(읽기 전용)에 따로 붙인다. **nginx 컨테이너를 다시 만들어야 해서 몇 초 끊긴다.**
+
+1. `mkdir -p /mnt/tc/nginx/limit-log`, compose 의 nginx 서비스 `volumes:` 에 `- /mnt/tc/nginx/limit-log:/var/log/nginx/limit` 를 넣고 nginx 만 다시 만든다(`docker compose up -d --no-deps <nginx 서비스>`). **`--no-deps` 를 빼면** nginx 의 `depends_on: tomcat_erp` 때문에 erp 도 점검되고, 공용 `.env`(erp 의 env_file)가 바뀐 뒤라면 erp 컨테이너까지 새로 만들어진다(2026-12-21 운영에서 약 20초 끊김).
+2. 폴더가 붙은 뒤에 nginx 공통 설정을 올린다 ([docs/docker/nginx](../docs/docker/nginx/README.md)). 순서를 바꾸면 `nginx -t` 가 실패한다.
+3. compose 의 `his-svc:` 에 `deploy/docker-compose.his-svc.yml` 의 `volumes:` 를 넣고, 새 코드를 올려 `docker compose up -d --build --no-deps his-svc`.
+4. 확인: 제한에 걸리게 요청을 보내 파일에 줄이 생기는지, 화면 '페이지 넘김 제한' 표에 나오는지 본다.
+
+개발 서버는 `/mnt/tc` 대신 `/docker-project` 다 (`/docker-project/nginx/limit-log`).
+
 ## 로컬 실행
 
 ```bash
@@ -176,6 +192,7 @@ DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=his_ro DB_PASSWORD=<비밀번호> python 
 `http://127.0.0.1:8099/` 로 연다(인증 없음).
 
 보안 감시 화면은 nginx 헤더가 없어 404 가 난다. 로컬에서만 `SEC_REQUIRE_AREA=false` 를 더 주고 `http://127.0.0.1:8099/sec/` 로 연다.
+페이지 넘김 제한 표를 보려면 `SEC_LIMIT_LOG=<nginx 형식 429 기록 파일>` 을 준다.
 
 ## 확인한 범위 (2026-11-04)
 

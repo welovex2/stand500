@@ -16,6 +16,10 @@
       - DB_NAME=${HIS_DB_NAME:-erp}
       - DB_USER=${HIS_DB_USER:-his_ro}
       - DB_PASSWORD=${HIS_DB_PASSWORD:-}
+    # nginx 페이지 넘김 제한에 걸린 요청 기록 (docs/docker/nginx). 읽기 전용으로 붙인다.
+    # nginx 서비스에는 같은 폴더를 /var/log/nginx/limit 로 붙인다 (- /mnt/tc/nginx/limit-log:/var/log/nginx/limit)
+    volumes:
+      - /mnt/tc/nginx/limit-log:/nginx-limit:ro
     expose:
       - "8000"
     restart: unless-stopped

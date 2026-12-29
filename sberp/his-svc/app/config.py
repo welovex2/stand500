@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     # X-His-Area: sec 를 붙이고 /his/ 에서는 지운다. 로컬 실행 때만 false 로 끈다 (SEC_REQUIRE_AREA=false)
     sec_require_area: bool = True
 
+    # nginx 페이지 넘김 제한에 걸린(429) 요청 기록. compose 에서 nginx 기록 폴더(limit-log)를 읽기 전용으로 붙인다.
+    # 파일이 없으면 화면에 '기록 없음(설정 전)'으로 보인다 (SEC_LIMIT_LOG)
+    sec_limit_log: str = "/nginx-limit/paging-429.log"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
