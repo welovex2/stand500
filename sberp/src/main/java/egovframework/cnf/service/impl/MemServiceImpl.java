@@ -45,7 +45,6 @@ public class MemServiceImpl implements MemService {
     memMapper.insert(req);
 
     // 서명파일 저장
-    System.out.println("서명파일 아이디 있냐!!" + req.getAtchFileId());
     if (!StringUtils.isEmpty(req.getAtchFileId())) {
       memMapper.insertSign(req);
     }
