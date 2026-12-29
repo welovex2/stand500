@@ -59,30 +59,5 @@ public class ResponseMessage {
     public static final String CHECK_REPORT_DT = "성적서 발급일은 시험종료일 이후로만 입력할 수 있습니다.";
     public static final String CHECK_REPORT_DT_FORMAT = "성적서 발급일 형식을 확인하세요. (yyyy-MM-dd)";
     public static final String CHECK_MSRMN_DT = "측정일은 성적서 발급일 이전으로만 입력할 수 있습니다.";
-
-    // 로데이터 측정일·환경조건 (RAW_ENV_TB)
-    public static final String CHECK_ENV_MET_KEY = "시험방법 구분값이 올바르지 않습니다.";
-    public static final String CHECK_ENV_MAX = "측정일은 이 시험방법에서 최대 %d개까지 추가할 수 있습니다.";
-    public static final String CHECK_ENV_NOT_ENDED = "시험종료가 기록되지 않은 측정일이 있어 추가할 수 없습니다.";
-    public static final String CHECK_ENV_STATE = "이미 처리되었거나 현재 상태에서 할 수 없는 작업입니다. 새로고침 후 다시 시도하세요.";
-    public static final String CHECK_ENV_REASON = "사유를 200자 이내로 입력하세요.";
-    public static final String CHECK_ENV_DATE = "시작·종료 일시를 확인하세요. (종료는 시작 이후, 형식 yyyy-MM-dd HH:mm)";
-    public static final String CHECK_ENV_FUTURE = "측정 일시는 현재 시각 이후로 입력할 수 없습니다.";
-    public static final String CHECK_ENV_ASSIGN_DT = "측정 시작 일시는 시험배정일(%s) 이후로만 입력할 수 있습니다.";
-    public static final String CHECK_ENV_AUTH = "기술책임자만 수정·삭제할 수 있습니다.";
-    public static final String CHECK_ENV_OWNER = "측정을 시작한 시험원 또는 기술책임자만 종료·중단할 수 있습니다.";
-    public static final String CHECK_ENV_REQUIRED = "시험종료 전에 온도·습도(·기압)와 시험자명, 서명을 입력하세요.";
-    /** 같은 시험원의 다른 측정과 시간이 겹침. %s = 접수번호, 시험방법, 시작~종료 */
-    public static final String CHECK_ENV_OVERLAP = "같은 시험원의 다른 시험과 시간이 겹칩니다. (%s)";
-    public static final String CHECK_ENV_ACTION = "측정일 버튼 구분값이 올바르지 않습니다. (START, END, RECORD 또는 빈 값)";
-    public static final String CHECK_ENV_NEED_END = "%s에 시작하면 %s 전에 끝나야 합니다. 이미 끝난 측정이면 종료 일시를 함께 입력해 기록하세요. (%s)";
-    public static final String CHECK_ENV_RECORD_DT = "끝난 측정을 기록하려면 시작 일시와 종료 일시를 모두 입력하세요.";
-    // 측정 행 챔버(구역) — docs/design/chamber-erp.md
-    public static final String CHECK_ENV_ZONE_REQUIRED = "시험할 챔버를 선택하세요.";
-    public static final String CHECK_ENV_ZONE = "이 시험방법에서 선택할 수 없는 챔버입니다. 새로고침 후 다시 선택하세요.";
-    public static final String CHECK_ENV_ZONE_BAND = "RE 챔버 목록은 대역으로 조회하세요. (RA: RE (Below), RB: RE (Above))";
-    /** 챔버 사용 중·시간 겹침. %s = 사용 중인 건 (접수번호 시험방법 또는 용도, 시험원, 시작~종료) */
-    public static final String CHECK_ENV_ZONE_BUSY = "선택한 챔버의 사용 시간이 다른 시험·작업과 겹칩니다. (%s)";
-    public static final String CHECK_ENV_MEM_BUSY = "진행 중인 다른 시험이 있습니다. 한 사람은 한 번에 한 시험만 할 수 있습니다. (%s)";
     
 }

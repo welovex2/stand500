@@ -1,5 +1,7 @@
 package egovframework.raw.service.impl;
 
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -45,7 +47,6 @@ import egovframework.raw.service.MethodSurgeSub;
 import egovframework.raw.service.RawAsstn;
 import egovframework.raw.service.RawCable;
 import egovframework.raw.service.RawData;
-import egovframework.raw.service.RawEnvService;
 import egovframework.raw.service.RawMac;
 import egovframework.raw.service.RawMapper;
 import egovframework.raw.service.RawMet;
@@ -75,9 +76,6 @@ public class RawServiceImpl implements RawService {
 
   @Autowired
   RawSupport rawSupport;
-
-  @Autowired
-  RawEnvService rawEnvService;
 
   @Override
   @Transactional
@@ -220,7 +218,7 @@ public class RawServiceImpl implements RawService {
     }
 
     // 체크된 시험방법 측정일 min/max → 시험시작·종료일 갱신
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -229,13 +227,15 @@ public class RawServiceImpl implements RawService {
   @Transactional
   public boolean insertCe(CeDTO req) {
     boolean result = true;
+    boolean isNew = isNew(TableType.CE, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.CE, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertCe(req);
 
     // 측정설비
@@ -254,14 +254,17 @@ public class RawServiceImpl implements RawService {
         methodMapper.updateTwoMac(req.getRawSeq(), req.getMacList());
 
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew) {
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), "CA");
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), "CB");
+      }
     }
 
     // 날짜 범위 업데이트
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CE");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -284,13 +287,20 @@ public class RawServiceImpl implements RawService {
   @Transactional
   public boolean insertRe(ReDTO req) {
     boolean result = true;
+    boolean isNew = isNew(TableType.RE, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.RE, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getHz1MsrmnYear(), req.getHz1MsrmnMon(),
+        req.getHz1MsrmnDay());
+    validateMsrmnDt(req.getTestSeq(), req.getHz2MsrmnYear(), req.getHz2MsrmnMon(),
+        req.getHz2MsrmnDay());
+    validateMsrmnDt(req.getTestSeq(), req.getHz3MsrmnYear(), req.getHz3MsrmnMon(),
+        req.getHz3MsrmnDay());
     methodMapper.insertRe(req);
 
     // 측정설비
@@ -313,20 +323,31 @@ public class RawServiceImpl implements RawService {
         else
           methodMapper.updateTwoMac(req.getRawSeq(), req.getMacList());
 
+        // 교정일 체크 (신규저장시에만 체크)
+        if (isNew) {
+          valMacReformDate(req.getHz1MsrmnYear(), req.getHz1MsrmnMon(), req.getHz1MsrmnDay(),
+              req.getMacList(), req.getRawSeq(), "RA");
+          valMacReformDate(req.getHz2MsrmnYear(), req.getHz2MsrmnMon(), req.getHz2MsrmnDay(),
+              req.getMacList(), req.getRawSeq(), "RB");
+        }
 
       } else {
 
         insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+        // 교정일 체크 (신규저장시에만 체크)
+        if (isNew) {
+
+          int[] date = extractMeasurementDate(req);
+          int year = date[0], mon = date[1], day = date[2];
+
+          valMacReformDate(year, mon, day, req.getMacList(), req.getRawSeq(), req.getMacType());
+        }
       }
 
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "RE1", "RE2", "RE3");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -361,19 +382,25 @@ public class RawServiceImpl implements RawService {
   @Transactional
   public boolean insertEsd(EsdDTO req) {
     boolean result = true;
+    boolean isNew = isNew(TableType.ESD, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.ESD, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertEsd(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
     // 시험결과 > 직접인가
     if (req.getSubList() != null) {
@@ -393,11 +420,7 @@ public class RawServiceImpl implements RawService {
         methodMapper.deleteEsdSub(req.getEsdSeq(), cDItems);
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "ESD");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -568,19 +591,25 @@ public class RawServiceImpl implements RawService {
   @Transactional
   public boolean insertRs(RsDTO req) {
     boolean result = true;
+    boolean isNew = isNew(TableType.RS, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.RS, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertRs(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
     // 시험결과 > 인가부위
@@ -612,11 +641,7 @@ public class RawServiceImpl implements RawService {
       }
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "RS");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -640,19 +665,25 @@ public class RawServiceImpl implements RawService {
   @Transactional
   public boolean insertEft(EftDTO req) {
     boolean result = true;
+    boolean isNew = isNew(TableType.EFT, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.EFT, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertEft(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
     // 시험결과 > 포트
@@ -681,11 +712,7 @@ public class RawServiceImpl implements RawService {
       }
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "EFT");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
   }
@@ -713,19 +740,25 @@ public class RawServiceImpl implements RawService {
   public boolean insertSurge(SurgeDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.SURGE, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.SURGE, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertSurge(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
     // 시험결과 > 포트
@@ -754,11 +787,7 @@ public class RawServiceImpl implements RawService {
       }
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "SURGE");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -783,19 +812,25 @@ public class RawServiceImpl implements RawService {
   public boolean insertCs(CsDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.CS, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.CS, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertCs(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
     // 시험결과 > 인가부위
@@ -827,11 +862,7 @@ public class RawServiceImpl implements RawService {
       }
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CS");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -856,26 +887,28 @@ public class RawServiceImpl implements RawService {
   public boolean insertMf(MfDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.MF, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.MF, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertMf(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "MF");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -904,26 +937,28 @@ public class RawServiceImpl implements RawService {
   public boolean insertVdip(VdipDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.VDIP, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.VDIP, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertVdip(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "VDIP");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -985,26 +1020,28 @@ public class RawServiceImpl implements RawService {
   public boolean insertClk(ClkDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.CK, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.CK, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertClk(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "CLK");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -1027,26 +1064,28 @@ public class RawServiceImpl implements RawService {
   public boolean insertDp(DpDTO req) {
 
     boolean result = true;
+    boolean isNew = isNew(TableType.DP, req.getRawSeq());
+
     assertRawEditable(req.getTestSeq(), req.getRawSeq());
 
     // 기본로데이터가 없을때 로데이터 먼저 등록
     if (req.getRawSeq() == 0)
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
-    boolean isNew = isNew(TableType.DP, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertDp(req);
 
     // 측정설비
     if (!ObjectUtils.isEmpty(req.getMacList())) {
       insertMac(req.getMacList(), req.getRawSeq(), req.getMacType(), req.getMacResetYn());
 
+      // 교정일 체크 (신규저장시에만 체크)
+      if (isNew)
+        valMacReformDate(req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay(), req.getMacList(),
+            req.getRawSeq(), req.getMacType());
     }
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "DP");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -1088,14 +1127,10 @@ public class RawServiceImpl implements RawService {
       req.setRawSeq(beforeRawInsert(req.getTestSeq(), req.getInsMemId()));
 
     TelResultCodeUtil.normalizeBlankResults(req);
-    boolean isNew = isNew(TableType.TEL, req.getRawSeq());
+    validateMsrmnDt(req.getTestSeq(), req.getMsrmnYear(), req.getMsrmnMon(), req.getMsrmnDay());
     methodMapper.insertTel(req);
 
-    // 측정일·환경조건 : [시작]·[종료]·[저장] (#26-8)
-    rawEnvService.applyFromMethod(req.getRawSeq(), req.getTestSeq(), req.getInsMemId(),
-        req.getEnvAction(), req.getEnvMetKey(), req.getEnvRows(), isNew, "TEL");
-
-    recalcAndUpdateTestDtRange(req.getRawSeq(), req.getTestSeq());
+    recalcAndUpdateTestDtRange(req.getRawSeq());
 
     return result;
 
@@ -1231,11 +1266,6 @@ public class RawServiceImpl implements RawService {
     return rawMapper.reportDetail(testSeq);
   }
 
-  /** 방법 insert 전에 호출. 그 로데이터에 방법 데이터가 없으면 신규 (있으면 수정 → 교정일 검사 생략) */
-  private boolean isNew(TableType type, int rawSeq) {
-    return !methodMapper.existsByRawSeq(type.getTableName(), rawSeq);
-  }
-
   private void insertMac(List<RawMac> macList, int rawSeq, String macType, int resetYn) {
 
     // 장비 초기화
@@ -1246,6 +1276,60 @@ public class RawServiceImpl implements RawService {
     if (!ObjectUtils.isEmpty(macList))
       methodMapper.insertMac(rawSeq, macType, macList);
 
+  }
+
+  private boolean isNew(TableType type, int rawSeq) {
+    return !methodMapper.existsByRawSeq(type.getTableName(), rawSeq);
+  }
+
+  private void valMacReformDate(int year, int mon, int day, List<RawMac> macList, int rawSeq,
+      String macType) {
+    if (ObjectUtils.isEmpty(macList))
+      return;
+
+    // 날짜 조합 오류는 별도로 먼저 처리
+    LocalDate measurementDate;
+
+    try {
+
+      // 측정일 조합
+
+      measurementDate = LocalDate.of(year, mon, day);
+
+    } catch (DateTimeException e) {
+      log.warn("장비 측정일 조합 중 날짜 오류 발생 - year={}, month={}, day={}", year, mon, day);
+      return; // 날짜 자체가 잘못된 경우만 여기서 처리
+    }
+
+    List<RawMac> insertedMacList = methodMapper.selectReformDate(rawSeq, macType);
+
+    for (RawMac mac : insertedMacList) {
+
+      if (mac.getReformDt() != null) {
+        LocalDate reformDate = LocalDate.parse(mac.getReformDt());
+        if (reformDate.isBefore(measurementDate)) {
+          String msg = String.format("장비 %d는 개조일(%s)이 측정일(%s)보다 빠릅니다. 저장 중단.", mac.getMachineSeq(),
+              reformDate, measurementDate);
+          System.out.println(msg);
+          throw new IllegalArgumentException("시험 장비의 차기 교정일을 확인해 주세요.");
+        }
+      }
+
+    }
+
+  }
+
+  private int[] extractMeasurementDate(ReDTO req) {
+    switch (req.getMacType()) {
+      case "RE1":
+        return new int[] {req.getHz1MsrmnYear(), req.getHz1MsrmnMon(), req.getHz1MsrmnDay()};
+      case "RE2":
+        return new int[] {req.getHz2MsrmnYear(), req.getHz2MsrmnMon(), req.getHz2MsrmnDay()};
+      case "RE3":
+        return new int[] {req.getHz3MsrmnYear(), req.getHz3MsrmnMon(), req.getHz3MsrmnDay()};
+      default:
+        return new int[] {0, 0, 0};
+    }
   }
 
   @Override
@@ -1277,10 +1361,51 @@ public class RawServiceImpl implements RawService {
   }
 
   /**
-   * 체크된 시험방법의 측정일 중 최초·최종일로 시험시작일·종료일을 갱신한다.
+   * 성적서 발급일이 있으면 측정일은 발급일 이전(당일 포함)인지 검증.
+   * testSeq 기준(본시험·재발행 각각 자신의 REPORT_DT).
    */
-  private void recalcAndUpdateTestDtRange(int rawSeq, int testSeq) {
-    rawSupport.recalcAndUpdateTestDtRange(rawSeq, testSeq);
+  private void validateMsrmnDt(int testSeq, int year, int mon, int day) {
+    if (testSeq == 0 || year <= 0 || mon <= 0 || day <= 0) {
+      return;
+    }
+
+    LocalDate reportDt = rawMapper.selectReportDt(testSeq);
+    if (reportDt == null) {
+      return;
+    }
+
+    LocalDate msrmnDt;
+    try {
+      msrmnDt = LocalDate.of(year, mon, day);
+    } catch (DateTimeException e) {
+      log.warn("측정일 조합 중 날짜 오류 발생 - year={}, month={}, day={}", year, mon, day);
+      return;
+    }
+
+    if (msrmnDt.isAfter(reportDt)) {
+      throw new IllegalArgumentException(ResponseMessage.CHECK_MSRMN_DT);
+    }
+  }
+
+  /**
+   * 체크된 시험방법의 측정일 중 최초·최종일로 시험시작일·종료일을 갱신한다.
+   * 성적서발급일 검증은 저장하는 시험방법의 측정일만 validateMsrmnDt 에서 한다.
+   */
+  private void recalcAndUpdateTestDtRange(int rawSeq) {
+    if (rawSeq == 0)
+      return;
+
+    List<LocalDate> dates = rawMapper.selectAllMsrmnDates(rawSeq);
+    if (ObjectUtils.isEmpty(dates))
+      return;
+
+    LocalDate startDt = dates.stream().min(Comparator.naturalOrder()).orElse(null);
+    LocalDate endDt = dates.stream().max(Comparator.naturalOrder()).orElse(null);
+
+    if (startDt == null || endDt == null)
+      return;
+
+    rawMapper.updateTestDtRange(rawSeq, startDt, endDt);
   }
 
   private String resolveImageUrlSafe(String atchFileId) {

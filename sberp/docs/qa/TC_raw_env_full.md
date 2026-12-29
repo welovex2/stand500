@@ -1,5 +1,7 @@
 # 측정일·환경조건 다중입력 운영반영 전 전수 테스트 (#26-8)
 
+> **진행 중단 (2026-12-22)**: 측정일 시작·종료 기능은 적용하지 않는다. 이 문서는 기록용이다.
+
 dev.stand500.com · 설계 `docs/design/raw-env-msrmn-multi.md`, `raw-env-frontend.md`, `chamber-erp.md`
 
 ## 테스트 데이터

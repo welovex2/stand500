@@ -9,7 +9,7 @@
 --             ALTER TABLE RAW_ENV_TB
 --                 ADD COLUMN ZONE_SEQ INT NULL COMMENT '시험 구역 (CHAMBER_ZONE_TB.ZONE_SEQ, 이관 행은 NULL)' AFTER TEST_E_DT,
 --                 ADD KEY IDX_RAW_ENV_ZONE (ZONE_SEQ, TEST_S_DT);
--- 이관    : RAW_ENV_TB_migration.sql (프로그램 배포 시점에 별도 실행)
+-- 상태    : ERP 측정일 시작·종료 기능은 중단(2026-12-22). ERP 는 이 테이블에 쓰지 않고, 챔버 현황판(chamber-svc)이 조회하므로 테이블만 유지한다
 -- 순서    : 이 파일 → (배포 직전) 이관 파일. 이 파일은 미리 반영해도 기존 동작에 영향 없음.
 --
 -- 행 하나 = 시험방법(MET_KEY) 표의 측정 1회 (시작~종료, 온습도·기압, 시험원 1명 서명)

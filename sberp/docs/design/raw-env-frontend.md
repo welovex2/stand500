@@ -1,5 +1,7 @@
 # 로데이터 측정일·환경조건 프론트 연동 (#26-8)
 
+> **진행 중단 (2026-12-22)**: 현업 반대로 적용하지 않는다. `envList`·`envAction`·`envRows`와 `/raw/env/*.do`는 서버에서 제거했고, 측정일·온습도·서명은 기존 필드(msrmnYear~Min, temp, sign 등)로 저장한다. 이 문서는 기록용이다.
+
 성적서는 제외. 서버 규칙은 raw-env-msrmn-multi.md
 
 ### 공통

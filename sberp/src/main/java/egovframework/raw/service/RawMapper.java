@@ -81,7 +81,7 @@ public interface RawMapper {
   Integer selectRawSeqByTestSeq(@Param("testSeq") int testSeq);
 
   /** RAW_TB 시험시작일(startDt)·시험종료일(endDt) */
-  RawEnvDtRange selectTestDtByRawSeq(@Param("rawSeq") int rawSeq);
+  RawTestDtRange selectTestDtByRawSeq(@Param("rawSeq") int rawSeq);
 
   public List<RawTchn> tchnList(int rawSeq);
 
@@ -117,6 +117,7 @@ public interface RawMapper {
   public RawData labelDetail(RawSearchDTO req);
 
   public SbkInfoVO findByNcFolderPath(int testSeq);
+  List<LocalDate> selectAllMsrmnDates(@Param("rawSeq") int rawSeq);
 
   /** 시험(TEST_SEQ)의 성적서 발급일 — 본시험·재발행 각각 */
   LocalDate selectReportDt(@Param("testSeq") int testSeq);

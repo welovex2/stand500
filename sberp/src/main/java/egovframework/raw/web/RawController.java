@@ -37,7 +37,6 @@ import egovframework.cmm.service.SbkInfoVO;
 import egovframework.cmm.util.EgovUserDetailsHelper;
 import egovframework.cmm.util.MinIoFileMngUtil;
 import egovframework.ncc.service.NextcloudFolderService;
-import egovframework.raw.service.RawEnvNeedEndException;
 import egovframework.raw.dto.CeDTO;
 import egovframework.raw.dto.ClkDTO;
 import egovframework.raw.dto.CsDTO;
@@ -51,7 +50,6 @@ import egovframework.raw.dto.MfDTO;
 import egovframework.raw.dto.PicDTO;
 import egovframework.raw.dto.PicVO;
 import egovframework.raw.dto.RawDTO;
-import egovframework.raw.dto.RawEnvDTO;
 import egovframework.raw.dto.RawSearchDTO;
 import egovframework.raw.dto.ReDTO;
 import egovframework.raw.dto.RegStateDTO;
@@ -61,7 +59,6 @@ import egovframework.raw.dto.TelDTO;
 import egovframework.raw.dto.VdipDTO;
 import egovframework.raw.service.FileRaw;
 import egovframework.raw.service.RawData;
-import egovframework.raw.service.RawEnvService;
 import egovframework.raw.service.RawMet;
 import egovframework.raw.service.RawService;
 import egovframework.rte.fdl.property.EgovPropertyService;
@@ -98,9 +95,6 @@ public class RawController {
 
   @Resource(name = "SbkService")
   private SbkService sbkService;
-
-  @Resource(name = "RawEnvService")
-  private RawEnvService rawEnvService;
 
   private static final Marker RD_MARKER = MarkerFactory.getMarker("RD_MARKER");
 
@@ -580,12 +574,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new CeDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "CE"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -610,7 +603,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -666,7 +658,6 @@ public class RawController {
 
           result = rawService.insertCe(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -682,8 +673,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -706,12 +696,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new ReDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "RE1", "RE2", "RE3"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -737,7 +726,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -818,7 +806,6 @@ public class RawController {
 
           result = rawService.insertRe(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -834,8 +821,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -858,12 +844,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new EsdDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "ESD"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -887,7 +872,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1019,7 +1003,6 @@ public class RawController {
           result = rawService.insertEsd(req);
 
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1035,8 +1018,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1059,12 +1041,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new RsDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "RS"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1082,7 +1063,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1136,7 +1116,6 @@ public class RawController {
 
           result = rawService.insertRs(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1151,8 +1130,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1175,12 +1153,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new EftDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "EFT"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1199,7 +1176,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1255,7 +1231,6 @@ public class RawController {
           result = rawService.insertEft(req);
 
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1272,8 +1247,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1296,12 +1270,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new SurgeDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "SURGE"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1320,7 +1293,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1377,7 +1349,6 @@ public class RawController {
           result = rawService.insertSurge(req);
 
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1393,8 +1364,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1417,12 +1387,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new CsDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "CS"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1440,7 +1409,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1496,7 +1464,6 @@ public class RawController {
           result = rawService.insertCs(req);
 
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1513,8 +1480,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1537,12 +1503,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new MfDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "MF"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1560,7 +1525,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1616,7 +1580,6 @@ public class RawController {
           result = rawService.insertMf(req);
 
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1633,8 +1596,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1658,12 +1620,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new VdipDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "VDIP"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1681,7 +1642,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1734,7 +1694,6 @@ public class RawController {
         try {
           result = rawService.insertVdip(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1750,8 +1709,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1762,7 +1720,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1814,7 +1771,6 @@ public class RawController {
         try {
           result = rawService.insertClk(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1830,8 +1786,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1855,12 +1810,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new ClkDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "CLK"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1877,7 +1831,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -1930,7 +1883,6 @@ public class RawController {
 
           result = rawService.insertDp(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -1946,8 +1898,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -1972,12 +1923,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new DpDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "DP"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -1994,7 +1944,6 @@ public class RawController {
 
     LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
     String msg = "";
-    Object failData = null; // [시작] needEnd 거부 시 응답 data
     boolean result = false;
 
     // 로그인정보
@@ -2041,7 +1990,6 @@ public class RawController {
 
           result = rawService.insertTel(req);
         } catch (Exception e) {
-          failData = RawEnvNeedEndException.dataOr(e, null);
           result = false;
           msg = e.getMessage().toString();
           log.error(user.getId() + " :: " + e.toString());
@@ -2057,8 +2005,7 @@ public class RawController {
     }
 
     BasicResponse res =
-        BasicResponse.builder().result(result)
-            .data(failData != null ? failData : req.getRawSeq()).message(msg).build();
+        BasicResponse.builder().result(result).data(req.getRawSeq()).message(msg).build();
 
     return res;
   }
@@ -2084,12 +2031,11 @@ public class RawController {
       if (detail == null) {
         result = false;
         msg = ResponseMessage.NO_DATA;
-        // 방법 데이터가 없어도 측정일 표(빈 표, canAdd)는 보낸다 (#26-8)
+        // 방법 데이터가 없어도 [저장] 표시 기준(editYn)은 보낸다 (#26-8)
         detail = new TelDTO();
       } else {
         detail.setTestSeq(testSeq);
       }
-      detail.setEnvList(envTables(rawSeq, testSeq, "TEL"));
     }
 
     // [저장] 표시 기준. 로데이터·방법 데이터가 없어도 보낸다 (#26-8)
@@ -2528,9 +2474,4 @@ public class RawController {
     return res;
   }
 
-  /** 방법별 detail 응답용 측정일·환경조건 표 (#26-8). 권한 표시(canEdit 등)는 로그인 사용자 기준 */
-  private List<RawEnvDTO.Table> envTables(int rawSeq, int testSeq, String... metKeys) {
-    LoginVO user = (LoginVO) EgovUserDetailsHelper.getAuthenticatedUser();
-    return rawEnvService.tables(rawSeq, testSeq, user == null ? null : user.getId(), metKeys);
-  }
 }
