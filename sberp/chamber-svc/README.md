@@ -3,7 +3,7 @@
 챔버 현황판. 현황·이력 조회와 로데이터 외 사용(점검·디버깅·입회·예비시험) 기록을 맡는다.
 화면(html·js)을 이 서비스가 직접 내려 주므로 프론트엔드 프로젝트가 따로 없다.
 
-- 설계: `docs/design/chamber-svc.md` (ERP 쪽은 `chamber-erp.md`)
+- 설계: `docs/design/chamber-erp.md` (테이블), `docs/design/chamber-svc-rs-exception.md` (1인 1시험 규칙)
 - 구조는 his-svc 와 같다 (FastAPI + pymysql, 정적 화면, nginx 뒤에서만 접근)
 
 ## 원칙

@@ -2,7 +2,7 @@
 erp 스키마를 읽고, CHAMBER_ETC_USE_TB(현황판 사용)·챔버 관리 테이블에만 쓴다. (MariaDB 10.1 — CTE 없음)
 다른 테이블은 계정 권한으로도 쓸 수 없다 (sql/chamber_svc_user.sql).
 
-"진행 중"의 정의는 ERP 와 같아야 한다 (docs/design/chamber-svc.md §2.2):
+"진행 중"의 정의는 ERP 와 같아야 한다:
   측정 행          : RAW_ENV_TB          DEL_YN=0 AND MIG_YN=0 AND TEST_S_DT IS NOT NULL AND TEST_E_DT IS NULL
   로데이터 외 사용 : CHAMBER_ETC_USE_TB  DEL_YN=0 AND END_DT IS NULL
 """

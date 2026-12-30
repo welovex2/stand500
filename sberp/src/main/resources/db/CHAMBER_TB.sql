@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 챔버 사용 관리 (#26-8) — 챔버·구역·시험방법 매핑, 로데이터 외 사용
 -- 대상 DB : MariaDB 10.1 (erp)
--- 설계    : docs/design/chamber-erp.md (ERP), chamber-svc.md (현황판)
+-- 설계    : docs/design/chamber-erp.md
 --
 -- 이 파일 : CHAMBER_TB, CHAMBER_ZONE_TB, CHAMBER_ZONE_MET_TB, CHAMBER_ETC_USE_TB (모두 신규)
 --           RAW_ENV_TB.ZONE_SEQ 는 RAW_ENV_TB.sql 에 있다.

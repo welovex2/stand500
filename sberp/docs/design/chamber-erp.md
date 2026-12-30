@@ -9,7 +9,7 @@
 - 작성: 2026-11-12
 - 대상 프로젝트: `D:\work\STD\workspace\sberp`
 - 범위: 챔버 테이블 DDL, 측정 행에 구역 기록, 구역 사용 중 확인, 기술책임자 종료
-- 짝 문서: `chamber-svc.md` (현황판 서비스 작업), `chamber-usage-design.md` (전체 설계와 결정 배경)
+- 현황판 서비스: `chamber-svc/README.md`
 - 관련: `sberp/docs/design/raw-env-msrmn-multi.md` (측정 행 설계, #26-8)
 
 ---
@@ -152,7 +152,7 @@ ALTER TABLE RAW_ENV_TB
 
 ERP 계정에 따로 줄 권한은 없다. `CHAMBER_ETC_USE_TB`가 ERP와 같은 `erp` 스키마에 있어서 지금 계정으로 읽을 수 있다.
 
-chamber-svc 계정(`chamber_svc`)의 권한은 `chamber-svc.md` §3.2에 있다. ERP의 챔버 테이블이 먼저 있어야 그 GRANT를 실행할 수 있다.
+chamber-svc 계정(`chamber_svc`)의 권한은 `chamber-svc/sql/chamber_svc_user.sql`에 있다. ERP의 챔버 테이블이 먼저 있어야 그 GRANT를 실행할 수 있다.
 
 ---
 
@@ -236,20 +236,20 @@ chamber-svc 계정(`chamber_svc`)의 권한은 `chamber-svc.md` §3.2에 있다.
 
 ## 8. 챔버 관리 화면 (chamber-svc로 이관)
 
-챔버·구역·시험방법 매핑 등록·수정 화면은 chamber-svc가 만든다 (2026-11-12 결정). ERP는 테이블 DDL만 맡고, 화면·API는 만들지 않는다. 상세는 `chamber-svc.md`.
+챔버·구역·시험방법 매핑 등록·수정 화면은 chamber-svc가 만든다 (2026-11-12 결정). ERP는 테이블 DDL만 맡고, 화면·API는 만들지 않는다. 상세는 `chamber-svc/README.md`.
 
 - 챔버: 이름, 표시 순서, 사용 여부
 - 구역: 이름, 동시 사용 허용(`MULTI_YN`), 표시 순서, 사용 여부
 - 구역별 시험방법 매핑: `MET_KEY` 체크박스
 - 삭제는 없다. 사용 여부를 끈다.
 - 매핑에서 시험방법을 빼면 ERP 측정 [시작]의 구역 목록에서 바로 빠진다.
-- chamber-svc 계정에 챔버 3개 테이블 쓰기 권한이 필요하다 (`chamber-svc.md` §3.2).
+- chamber-svc 계정에 챔버 3개 테이블 쓰기 권한이 필요하다 (`chamber-svc/sql/chamber_svc_user.sql`).
 
 ---
 
 ## 9. 프론트 전달 사항
 
-`raw-env-frontend.md`(프론트 담당자 연동 문서)에 반영했다 (2026-11-12).
+ERP 연동 중단으로 화면에는 적용하지 않는다.
 
 - 측정 표의 진행 전 행(빈 행)에 구역 선택 칸을 추가한다. 목록은 `zones.do?metKey=`로 받는다 (RE는 `RE1`~`RE3` 표마다).
 - 사용 중(`inUse`)인 구역은 비활성으로 표시하고 누가 쓰는지 보여 준다. `useSrc`가 `ETC`면 용도를 표시한다.
@@ -272,7 +272,7 @@ chamber-svc 계정(`chamber_svc`)의 권한은 `chamber-svc.md` §3.2에 있다.
 | 5 | ~~기술책임자 종료 (`update.do` 확장), 작성내역 기록~~ 제외 (2026-11-26, §6) | - |
 | 6 | 프론트 전달 문서 작성 (§9) | 4, 5 |
 | 7 | 모니터 전용 계정 생성 (chamber-svc 현황판용) | - |
-| 8 | chamber-svc와 연동 테스트 (`chamber-svc.md` §9) | chamber-svc 개발서버 배포 |
+| 8 | chamber-svc와 연동 테스트 | chamber-svc 개발서버 배포 |
 | 9 | 운영 반영: #26-8 운영 반영 절차(`raw-env-msrmn-multi.md` §10.1)에 `CHAMBER_TB.sql`, `CHAMBER_ETC_USE_TB.sql`, chamber-svc 계정 GRANT, 챔버 목록 입력을 추가 | 전부 |
 
 챔버 관리 화면은 chamber-svc 작업 순서에서 한다 (§8).
